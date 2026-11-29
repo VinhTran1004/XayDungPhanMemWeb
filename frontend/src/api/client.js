@@ -204,58 +204,150 @@ export const albumApi = {
 };
 
 // =========================================================================================
-// 5. NHÓM API QUẢN TRỊ VIÊN STUDIO (ADMIN DASHBOARD)
+// 5. NHÓM API QUẢN TRỊ VIÊN STUDIO (ADMIN DASHBOARD TOÀN DIỆN CRUD)
 // =========================================================================================
 export const adminApi = {
-  // GET /api/admin/stats - Thống kê tổng doanh thu, tổng số đơn, tỷ lệ lấp đầy phòng
+  // --- Thống kê, Nhật ký hoạt động & Lịch sử thanh toán ---
+  // GET /api/admin/stats - Thống kê tổng doanh thu, tỷ lệ lấp đầy phòng, tỷ trọng gói
   getStats: () => request('/admin/stats'),
 
-  // GET /api/admin/bookings - Quản lý tất cả đơn đặt lịch của toàn studio
+  // GET /api/admin/activity-logs - Lấy nhật ký hoạt động mới nhất toàn studio
+  getActivityLogs: (limit = 30) => request(`/admin/activity-logs?limit=${limit}`),
+
+  // GET & DELETE /api/admin/payments - Lịch sử giao dịch thanh toán
+  getPayments: () => request('/admin/payments'),
+  deletePayment: (id) => request(`/admin/payments/${id}`, { method: 'DELETE' }),
+
+  // --- CRUD Đơn đặt lịch (/api/admin/bookings) ---
+  // GET /api/admin/bookings - Danh sách đơn đặt lịch (kèm lọc & phân trang)
   getBookings: (params = {}) => {
     const query = new URLSearchParams(params).toString();
     return request(`/admin/bookings${query ? `?${query}` : ''}`);
   },
 
-  // GET /api/admin/photographers - Lấy danh sách các thợ chụp (role = 'tho_chup')
-  getPhotographers: () => request('/admin/photographers'),
+  // GET /api/admin/bookings/:id - Chi tiết 1 đơn đặt lịch
+  getBookingDetail: (id) => request(`/admin/bookings/${id}`),
 
-  // PATCH /api/admin/bookings/:id/confirm-deposit - Admin duyệt cọc 30% thủ công
+  // POST /api/admin/bookings - Admin tạo mới đơn tại quầy cho khách
+  createBooking: (data) => request('/admin/bookings', {
+    method: 'POST',
+    body: JSON.stringify(data),
+  }),
+
+  // PATCH /api/admin/bookings/:id - Chỉnh sửa thông tin đơn
+  updateBooking: (id, data) => request(`/admin/bookings/${id}`, {
+    method: 'PATCH',
+    body: JSON.stringify(data),
+  }),
+
+  // DELETE /api/admin/bookings/:id - Hủy hoặc xóa đơn (?hard=true)
+  deleteBooking: (id, hard = false) => request(`/admin/bookings/${id}${hard ? '?hard=true' : ''}`, {
+    method: 'DELETE',
+  }),
+
+  // Nghiệp vụ thao tác nhanh đơn đặt lịch
   confirmDeposit: (id) => request(`/admin/bookings/${id}/confirm-deposit`, {
     method: 'PATCH',
   }),
 
-  // PATCH /api/admin/bookings/:id/assign-photographer - Phân công thợ chụp cho đơn
   assignPhotographer: (id, thoChupId) => request(`/admin/bookings/${id}/assign-photographer`, {
     method: 'PATCH',
     body: JSON.stringify({ tho_chup_id: thoChupId }),
   }),
 
-  // PATCH /api/admin/bookings/:id/status - Cập nhật trạng thái đơn (đã chụp, đang hậu kỳ, hoàn thành...)
   updateStatus: (id, trangThai, ghiChuNoiBo) => request(`/admin/bookings/${id}/status`, {
     method: 'PATCH',
     body: JSON.stringify({ trang_thai_don: trangThai, ghi_chu_noi_bo: ghiChuNoiBo }),
   }),
 
-  // PATCH /api/admin/bookings/:id/final-payment - Tất toán 70% còn lại tại studio
   finalPayment: (id, hinhThuc = 'chuyen_khoan') => request(`/admin/bookings/${id}/final-payment`, {
     method: 'PATCH',
     body: JSON.stringify({ hinh_thuc: hinhThuc }),
   }),
 
-  // POST /api/admin/albums/:donDatLichId/raw-photos - Upload link ảnh chụp thô cho khách chọn
+  // --- CRUD Người dùng & Nhiếp ảnh gia (/api/admin/users & /photographers) ---
+  getUsers: (params = {}) => {
+    const query = new URLSearchParams(params).toString();
+    return request(`/admin/users${query ? `?${query}` : ''}`);
+  },
+  getUserDetail: (id) => request(`/admin/users/${id}`),
+  createUser: (data) => request('/admin/users', {
+    method: 'POST',
+    body: JSON.stringify(data),
+  }),
+  updateUser: (id, data) => request(`/admin/users/${id}`, {
+    method: 'PATCH',
+    body: JSON.stringify(data),
+  }),
+  deleteUser: (id, hard = false) => request(`/admin/users/${id}${hard ? '?hard=true' : ''}`, {
+    method: 'DELETE',
+  }),
+
+  getPhotographers: () => request('/admin/photographers'),
+  createPhotographer: (data) => request('/admin/photographers', {
+    method: 'POST',
+    body: JSON.stringify(data),
+  }),
+  updatePhotographer: (id, data) => request(`/admin/photographers/${id}`, {
+    method: 'PATCH',
+    body: JSON.stringify(data),
+  }),
+  deletePhotographer: (id, hard = false) => request(`/admin/photographers/${id}${hard ? '?hard=true' : ''}`, {
+    method: 'DELETE',
+  }),
+
+  // --- CRUD Album & Cổng duyệt ảnh (/api/admin/albums) ---
+  getAlbums: () => request('/admin/albums'),
+  getAlbumDetail: (id) => request(`/admin/albums/${id}`),
+  createAlbum: (data) => request('/admin/albums', {
+    method: 'POST',
+    body: JSON.stringify(data),
+  }),
+  updateAlbum: (id, data) => request(`/admin/albums/${id}`, {
+    method: 'PATCH',
+    body: JSON.stringify(data),
+  }),
+  deleteAlbum: (id) => request(`/admin/albums/${id}`, {
+    method: 'DELETE',
+  }),
+  deleteAlbumPhoto: (albumId, photoId) => request(`/admin/albums/${albumId}/photos/${photoId}`, {
+    method: 'DELETE',
+  }),
+
   uploadRawPhotos: (donDatLichId, data) => request(`/admin/albums/${donDatLichId}/raw-photos`, {
     method: 'POST',
     body: data instanceof FormData ? data : JSON.stringify(data),
   }),
 
-  // POST /api/admin/albums/:albumId/final-photos - Upload link ảnh hoàn thiện sau khi photoshop
   uploadFinalPhotos: (albumId, data) => request(`/admin/albums/${albumId}/final-photos`, {
     method: 'POST',
     body: data instanceof FormData ? data : JSON.stringify(data),
   }),
 
-  // CRUD Danh mục / Concept / Gói / Phòng chụp
-  getCatalogResource: (resource) => request(`/admin/catalog/${resource}`),
+  // --- CRUD Voucher (/api/admin/vouchers) ---
+  getVouchers: (params = {}) => {
+    const query = new URLSearchParams(params).toString();
+    return request(`/admin/vouchers${query ? `?${query}` : ''}`);
+  },
+  createVoucher: (data) => request('/admin/vouchers', {
+    method: 'POST',
+    body: JSON.stringify(data),
+  }),
+  updateVoucher: (id, data) => request(`/admin/vouchers/${id}`, {
+    method: 'PATCH',
+    body: JSON.stringify(data),
+  }),
+  deleteVoucher: (id) => request(`/admin/vouchers/${id}`, {
+    method: 'DELETE',
+  }),
+
+  // --- CRUD Danh mục sản phẩm (/api/admin/catalog/:resource) ---
+  // resource: categories | concepts | packages | addons | rooms | time-slots
+  getCatalogResource: (resource, params = {}) => {
+    const query = new URLSearchParams(params).toString();
+    return request(`/admin/catalog/${resource}${query ? `?${query}` : ''}`);
+  },
+  getCatalogItemDetail: (resource, id) => request(`/admin/catalog/${resource}/${id}`),
   createCatalogResource: (resource, data) => request(`/admin/catalog/${resource}`, {
     method: 'POST',
     body: JSON.stringify(data),
@@ -264,7 +356,7 @@ export const adminApi = {
     method: 'PATCH',
     body: JSON.stringify(data),
   }),
-  deleteCatalogResource: (resource, id) => request(`/admin/catalog/${resource}/${id}`, {
+  deleteCatalogResource: (resource, id, hard = false) => request(`/admin/catalog/${resource}/${id}${hard ? '?hard=true' : ''}`, {
     method: 'DELETE',
   }),
 };
