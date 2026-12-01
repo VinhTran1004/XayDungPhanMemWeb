@@ -10,7 +10,6 @@ import {
   Sparkles,
   UserCheck,
   Users,
-  Clock,
   LogOut,
   Bell,
   DollarSign,
@@ -54,7 +53,6 @@ export default function AdminView({ setActiveView }) {
   const [categories, setCategories] = useState([]);
   const [usersList, setUsersList] = useState([]);
   const [albums, setAlbums] = useState([]);
-  const [activityLogs, setActivityLogs] = useState([]);
   const [vouchers, setVouchers] = useState([]);
   const [payments, setPayments] = useState([]);
   const [timeSlots, setTimeSlots] = useState([]);
@@ -62,7 +60,7 @@ export default function AdminView({ setActiveView }) {
 
   // Sub-tab toggles
   const [pricingSubTab, setPricingSubTab] = useState('packages'); // 'packages' | 'addons'
-  const [logsSubTab, setLogsSubTab] = useState('activity'); // 'activity' | 'payments' | 'vouchers'
+  const [logsSubTab, setLogsSubTab] = useState('vouchers'); // 'vouchers' | 'payments'
 
   // Booking filters & search
   const [filterStatus, setFilterStatus] = useState('all');
@@ -155,7 +153,6 @@ export default function AdminView({ setActiveView }) {
         adminApi.getCatalogResource('categories'),
         adminApi.getUsers({ limit: 100 }),
         adminApi.getAlbums(),
-        adminApi.getActivityLogs(30),
         adminApi.getVouchers(),
         adminApi.getPayments(),
         adminApi.getCatalogResource('time-slots'),
@@ -176,10 +173,9 @@ export default function AdminView({ setActiveView }) {
       if (val(7)) setCategories(Array.isArray(val(7)) ? val(7) : []);
       if (val(8)) setUsersList(Array.isArray(val(8)) ? val(8) : []);
       if (val(9)) setAlbums(Array.isArray(val(9)) ? val(9) : []);
-      if (val(10)) setActivityLogs(Array.isArray(val(10)) ? val(10) : []);
-      if (val(11)) setVouchers(Array.isArray(val(11)) ? val(11) : []);
-      if (val(12)) setPayments(Array.isArray(val(12)) ? val(12) : []);
-      if (val(13)) setTimeSlots(Array.isArray(val(13)) ? val(13) : []);
+      if (val(10)) setVouchers(Array.isArray(val(10)) ? val(10) : []);
+      if (val(11)) setPayments(Array.isArray(val(11)) ? val(11) : []);
+      if (val(12)) setTimeSlots(Array.isArray(val(12)) ? val(12) : []);
     } catch (err) {
       showToast(err.message || 'Lỗi tải dữ liệu quản trị', 'error');
     } finally {
@@ -551,6 +547,20 @@ export default function AdminView({ setActiveView }) {
     return <span className={`badge ${s.class}`}>{s.label}</span>;
   };
 
+  if (!isAdmin) {
+    return (
+      <div className="container" style={{ padding: '120px 20px', textAlign: 'center' }}>
+        <h2 style={{ color: '#173c35', marginBottom: '12px' }}>Không Có Quyền Truy Cập</h2>
+        <p style={{ color: '#556b5d', marginBottom: '24px' }}>
+          Khu vực Quản trị chỉ dành riêng cho tài khoản Quản trị viên Bơ Photo Studio.
+        </p>
+        <button className="btn-primary" onClick={() => setActiveView('home')}>
+          Quay về Trang Chủ
+        </button>
+      </div>
+    );
+  }
+
   return (
     <div className="admin-layout-root">
       {/* =========================================================================
@@ -635,11 +645,11 @@ export default function AdminView({ setActiveView }) {
           </button>
 
           <button
-            className={`admin-nav-item ${activeTab === 'nhat-ky' ? 'active' : ''}`}
-            onClick={() => setActiveTab('nhat-ky')}
+            className={`admin-nav-item ${activeTab === 'voucher-giao-dich' ? 'active' : ''}`}
+            onClick={() => setActiveTab('voucher-giao-dich')}
           >
-            <Clock size={18} />
-            <span>Nhật ký hoạt động</span>
+            <Tag size={18} />
+            <span>Voucher & Giao dịch</span>
           </button>
         </nav>
 
@@ -656,7 +666,10 @@ export default function AdminView({ setActiveView }) {
 
           <button
             className="admin-footer-btn logout"
-            onClick={logout}
+            onClick={() => {
+              logout();
+              setActiveView('home');
+            }}
             title="Đăng xuất khỏi hệ thống"
           >
             <LogOut size={16} />
@@ -1600,23 +1613,17 @@ export default function AdminView({ setActiveView }) {
             </div>
           )}
 
-          {/* TAB 8: NHẬT KÝ & VOUCHER & THANH TOÁN */}
-          {activeTab === 'nhat-ky' && (
+          {/* TAB 8: VOUCHER & THANH TOÁN */}
+          {activeTab === 'voucher-giao-dich' && (
             <div className="admin-tab-logs">
               <div className="dashboard-header-flex">
                 <div>
-                  <div className="dashboard-mini-label">VẬN HÀNH & KIỂM TOÁN</div>
-                  <h1 className="dashboard-main-title font-serif">Nhật Ký & Quản Lý Voucher</h1>
+                  <div className="dashboard-mini-label">TÀI CHÍNH & ƯU ĐÃI</div>
+                  <h1 className="dashboard-main-title font-serif">Quản Lý Voucher & Giao Dịch</h1>
                 </div>
 
                 <div style={{ display: 'flex', gap: '10px' }}>
                   <div className="subtab-pills">
-                    <button
-                      className={`subtab-pill ${logsSubTab === 'activity' ? 'active' : ''}`}
-                      onClick={() => setLogsSubTab('activity')}
-                    >
-                      Nhật Ký ({activityLogs.length})
-                    </button>
                     <button
                       className={`subtab-pill ${logsSubTab === 'vouchers' ? 'active' : ''}`}
                       onClick={() => setLogsSubTab('vouchers')}
@@ -1649,32 +1656,6 @@ export default function AdminView({ setActiveView }) {
                   )}
                 </div>
               </div>
-
-              {logsSubTab === 'activity' && (
-                <div className="activity-timeline">
-                  {activityLogs.map((log, lIdx) => (
-                    <div key={lIdx} className="timeline-item">
-                      <div className={`timeline-dot ${lIdx % 2 === 0 ? 'green' : 'blue'}`}></div>
-                      <div className="timeline-content">
-                        <div className="timeline-title">
-                          {log.loai_hoat_dong || 'Sự kiện hệ thống'} • #{log.ma_don || log.id}
-                        </div>
-                        <div className="timeline-time">
-                          {new Date(log.thoi_gian || log.created_at || Date.now()).toLocaleString('vi-VN')}
-                        </div>
-                        <div className="timeline-desc">{log.mo_ta || log.noi_dung}</div>
-                      </div>
-                    </div>
-                  ))}
-
-                  {activityLogs.length === 0 && (
-                    <div className="empty-state-box">
-                      <Clock size={40} color="var(--gold-primary)" />
-                      <h3>Chưa có nhật ký ghi nhận</h3>
-                    </div>
-                  )}
-                </div>
-              )}
 
               {logsSubTab === 'vouchers' && (
                 <div className="admin-table-card">

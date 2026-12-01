@@ -22,16 +22,19 @@ function MainApp() {
   const [bookingConcept, setBookingConcept] = useState(null);
   const [conceptDetail, setConceptDetail] = useState(null);
   const [selectedAlbumBookingId, setSelectedAlbumBookingId] = useState(null);
-  const { user, isAdmin } = useAuth();
+  const { user, isAdmin, loading: authLoading } = useAuth();
   const prevUserRef = useRef(null);
 
-  // Khi vừa đăng nhập thành công với tài khoản Quản trị viên (Admin), tự động vào thẳng giao diện Quản Trị
+  // Khi vừa đăng nhập thành công với tài khoản Quản trị viên (Admin), tự động vào thẳng giao diện Quản Trị.
+  // Ngược lại, nếu đang ở trang 'admin' mà đăng xuất hoặc đổi sang tài khoản khách hàng, tự động đưa về Trang Chủ.
   useEffect(() => {
     if (!prevUserRef.current && user && user.vai_tro === 'quan_tri_vien') {
       setActiveView('admin');
+    } else if (!authLoading && activeView === 'admin' && user?.vai_tro !== 'quan_tri_vien') {
+      setActiveView('home');
     }
     prevUserRef.current = user;
-  }, [user]);
+  }, [user, authLoading, activeView]);
 
   const handleSelectConceptForBooking = (concept) => {
     setBookingConcept(concept);
@@ -109,10 +112,6 @@ function MainApp() {
 
         {activeView === 'albums' && (
           <AlbumsView initialBookingId={selectedAlbumBookingId} />
-        )}
-
-        {activeView === 'admin' && (
-          <AdminView setActiveView={setActiveView} />
         )}
       </main>
 
