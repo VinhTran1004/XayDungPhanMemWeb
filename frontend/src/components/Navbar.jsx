@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useAuth } from '../context/AuthContext';
 import {
   Camera,
@@ -6,159 +6,300 @@ import {
   User,
   LogOut,
   Shield,
-  Image,
   FolderKanban,
   ChevronDown,
-  Sparkles,
+  Menu,
+  X,
+  Home,
+  Layers,
+  Tag,
+  DoorOpen,
 } from 'lucide-react';
+
+const NAV_ITEMS = [
+  { id: 'home', label: 'Trang Chủ', icon: Home },
+  { id: 'concepts', label: 'Concept & Portfolio', icon: Layers },
+  { id: 'pricing', label: 'Bảng Giá', icon: Tag },
+  { id: 'rooms', label: 'Phòng Chụp', icon: DoorOpen },
+];
 
 export default function Navbar({ activeView, setActiveView }) {
   const { user, logout, openAuthModal, isAdmin } = useAuth();
   const [dropdownOpen, setDropdownOpen] = useState(false);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const menuRef = useRef(null);
+
+  useEffect(() => {
+    const handleOutsideClick = (event) => {
+      if (menuRef.current && !menuRef.current.contains(event.target)) {
+        setDropdownOpen(false);
+      }
+    };
+    const handleKeyDown = (event) => {
+      if (event.key === 'Escape') {
+        setDropdownOpen(false);
+        setMobileMenuOpen(false);
+      }
+    };
+
+    document.addEventListener('mousedown', handleOutsideClick);
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', handleOutsideClick);
+      document.removeEventListener('keydown', handleKeyDown);
+    };
+  }, []);
 
   const handleNavClick = (view) => {
     setActiveView(view);
     setDropdownOpen(false);
+    setMobileMenuOpen(false);
     window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const handleLogout = () => {
+    setDropdownOpen(false);
+    setMobileMenuOpen(false);
+    logout();
+  };
+
+  const renderRoleBadge = (role) => {
+    if (role === 'quan_tri_vien') {
+      return (
+        <span className="badge badge-gold user-dropdown-role">
+          <Shield size={13} aria-hidden="true" /> Quản Trị Viên
+        </span>
+      );
+    }
+    if (role === 'tho_chup') {
+      return (
+        <span className="badge badge-brand user-dropdown-role">
+          <Camera size={13} aria-hidden="true" /> Nhiếp Ảnh Gia
+        </span>
+      );
+    }
+    return (
+      <span className="badge badge-brand user-dropdown-role">
+        <User size={13} aria-hidden="true" /> Khách Hàng
+      </span>
+    );
   };
 
   return (
     <header className="navbar">
       <div className="container navbar-inner">
-        {/* Brand Logo */}
-        <div className="brand-logo" onClick={() => handleNavClick('home')}>
-          <div className="brand-icon">
-            <Camera size={22} />
-          </div>
-          <div>
-            Bơ Photo <span className="brand-highlight">Studio</span>
-          </div>
-        </div>
+        {/* Brand Wordmark */}
+        <button
+          type="button"
+          className="brand-logo"
+          onClick={() => handleNavClick('home')}
+          aria-label="Bơ Photo Studio — Về trang chủ"
+        >
+          <span className="brand-wordmark">
+            <span className="brand-title">
+              Bơ Photo <span className="brand-highlight">Studio</span>
+            </span>
+            <span className="brand-tagline">Saigon Atelier</span>
+          </span>
+        </button>
 
-        {/* Desktop Navigation Links (Chỉ giữ các trang công khai chính) */}
-        <nav className="nav-links">
-          <button
-            className={`nav-link ${activeView === 'home' ? 'active' : ''}`}
-            onClick={() => handleNavClick('home')}
-          >
-            Trang Chủ
-          </button>
-          <button
-            className={`nav-link ${activeView === 'concepts' ? 'active' : ''}`}
-            onClick={() => handleNavClick('concepts')}
-          >
-            Concept & Portfolio
-          </button>
-          <button
-            className={`nav-link ${activeView === 'pricing' ? 'active' : ''}`}
-            onClick={() => handleNavClick('pricing')}
-          >
-            Bảng Giá Gói Chụp
-          </button>
-          <button
-            className={`nav-link ${activeView === 'rooms' ? 'active' : ''}`}
-            onClick={() => handleNavClick('rooms')}
-          >
-            Phòng Chụp
-          </button>
+        {/* Desktop Primary Navigation */}
+        <nav className="nav-links" aria-label="Điều hướng chính">
+          {NAV_ITEMS.map((item) => (
+            <button
+              key={item.id}
+              type="button"
+              className={`nav-link ${activeView === item.id ? 'active' : ''}`}
+              aria-current={activeView === item.id ? 'page' : undefined}
+              onClick={() => handleNavClick(item.id)}
+            >
+              {item.label}
+            </button>
+          ))}
         </nav>
 
-        {/* Action Buttons */}
+        {/* Action Cluster */}
         <div className="nav-actions">
           <button
-            className="btn-primary"
+            type="button"
+            className="btn-primary nav-cta-btn"
             onClick={() => handleNavClick('booking')}
           >
-            <Calendar size={16} /> Đặt Lịch Ngay
+            <Calendar size={16} strokeWidth={1.85} aria-hidden="true" />
+            <span>Đặt Lịch Ngay</span>
           </button>
 
           {!user ? (
             <button
-              className="btn-secondary"
+              type="button"
+              className="btn-secondary nav-desktop-only"
               onClick={() => openAuthModal('login')}
             >
-              <User size={16} /> Đăng Nhập
+              <User size={16} strokeWidth={1.85} aria-hidden="true" />
+              <span>Đăng Nhập</span>
             </button>
           ) : (
-            <div className="user-menu-wrapper">
+            <div className="user-menu-wrapper" ref={menuRef}>
               <button
+                type="button"
                 className="user-btn"
-                onClick={() => setDropdownOpen(!dropdownOpen)}
-                title="Tài khoản cá nhân"
+                onClick={() => setDropdownOpen((prev) => !prev)}
+                aria-expanded={dropdownOpen}
+                aria-haspopup="menu"
+                aria-label="Tài khoản cá nhân"
               >
-                <div className="user-avatar">
+                <span className="user-avatar" aria-hidden="true">
                   {user.ho_ten ? user.ho_ten.charAt(0).toUpperCase() : 'U'}
-                </div>
+                </span>
                 <span className="user-name-text">{user.ho_ten}</span>
-                <ChevronDown size={14} style={{ opacity: 0.7 }} />
+                <ChevronDown size={15} className="user-chevron" aria-hidden="true" />
               </button>
 
               {dropdownOpen && (
-                <div className="user-dropdown" onClick={() => setDropdownOpen(false)}>
+                <div className="user-dropdown" role="menu">
                   <div className="user-dropdown-header">
                     <div className="user-dropdown-name">{user.ho_ten}</div>
                     <div className="user-dropdown-email">{user.email}</div>
-                    <div className="badge badge-gold" style={{ marginTop: '6px' }}>
-                      {user.vai_tro === 'quan_tri_vien'
-                        ? '👑 Quản Trị Viên'
-                        : user.vai_tro === 'tho_chup'
-                        ? '📸 Nhiếp Ảnh Gia'
-                        : '👤 Khách Hàng'}
-                    </div>
+                    {renderRoleBadge(user.vai_tro)}
                   </div>
 
                   <div className="user-dropdown-nav">
-                    {/* Lịch Hẹn & Voucher Của Tôi */}
-                    <button
-                      className={`user-dropdown-item ${activeView === 'my-bookings' ? 'active-item' : ''}`}
-                      onClick={() => handleNavClick('my-bookings')}
-                    >
-                      <FolderKanban size={16} />
-                      <div className="dropdown-item-text">
-                        <div className="dropdown-item-title">Lịch Hẹn & Voucher Của Tôi</div>
-                        <div className="dropdown-item-sub">Theo dõi đơn, đổi ngày & mã cọc</div>
-                      </div>
-                    </button>
+                    {!isAdmin && (
+                      <button
+                        type="button"
+                        role="menuitem"
+                        className={`user-dropdown-item ${activeView === 'my-bookings' ? 'active-item' : ''}`}
+                        onClick={() => handleNavClick('my-bookings')}
+                      >
+                        <FolderKanban size={17} strokeWidth={1.75} aria-hidden="true" />
+                        <span className="dropdown-item-text">
+                          <span className="dropdown-item-title">Lịch Hẹn & Voucher Của Tôi</span>
+                          <span className="dropdown-item-sub">Theo dõi đơn, đổi ngày & mã bảo lưu</span>
+                        </span>
+                      </button>
+                    )}
 
-                    {/* Duyệt Ảnh Trực Tuyến */}
-                    <button
-                      className={`user-dropdown-item ${activeView === 'albums' ? 'active-item' : ''}`}
-                      onClick={() => handleNavClick('albums')}
-                    >
-                      <Image size={16} />
-                      <div className="dropdown-item-text">
-                        <div className="dropdown-item-title">Duyệt & Chọn Ảnh Online</div>
-                        <div className="dropdown-item-sub">Tick chọn ảnh Photoshop tại nhà</div>
-                      </div>
-                    </button>
-
-                    {/* Trang Quản Trị Studio (Nếu là Admin) */}
                     {isAdmin && (
                       <button
+                        type="button"
+                        role="menuitem"
                         className={`user-dropdown-item admin-link ${activeView === 'admin' ? 'active-item' : ''}`}
                         onClick={() => handleNavClick('admin')}
                       >
-                        <Shield size={16} />
-                        <div className="dropdown-item-text">
-                          <div className="dropdown-item-title">Quản Trị Studio (Admin)</div>
-                          <div className="dropdown-item-sub">Duyệt cọc, phân công thợ & doanh thu</div>
-                        </div>
+                        <Shield size={17} strokeWidth={1.75} aria-hidden="true" />
+                        <span className="dropdown-item-text">
+                          <span className="dropdown-item-title">Quản Trị Studio (Admin)</span>
+                          <span className="dropdown-item-sub">Duyệt cọc, phân công thợ & doanh thu</span>
+                        </span>
                       </button>
                     )}
                   </div>
 
-                  <div style={{ borderTop: '1px solid var(--border-subtle)', margin: '4px 0' }} />
-
-                  <button
-                    className="user-dropdown-item danger"
-                    onClick={logout}
-                  >
-                    <LogOut size={16} />
-                    <span style={{ fontWeight: '500' }}>Đăng Xuất</span>
-                  </button>
+                  <div className="user-dropdown-footer">
+                    <button
+                      type="button"
+                      role="menuitem"
+                      className="user-dropdown-item danger"
+                      onClick={handleLogout}
+                    >
+                      <LogOut size={16} strokeWidth={1.8} aria-hidden="true" />
+                      <span className="dropdown-item-title">Đăng Xuất</span>
+                    </button>
+                  </div>
                 </div>
               )}
             </div>
+          )}
+
+          {/* Mobile Drawer Trigger */}
+          <button
+            type="button"
+            className="nav-mobile-toggle"
+            onClick={() => setMobileMenuOpen((prev) => !prev)}
+            aria-expanded={mobileMenuOpen}
+            aria-controls="mobile-nav-drawer"
+            aria-label={mobileMenuOpen ? 'Đóng menu điều hướng' : 'Mở menu điều hướng'}
+          >
+            {mobileMenuOpen ? <X size={20} aria-hidden="true" /> : <Menu size={20} aria-hidden="true" />}
+          </button>
+        </div>
+      </div>
+
+      {/* Mobile Navigation Drawer */}
+      <div id="mobile-nav-drawer" className={`mobile-drawer ${mobileMenuOpen ? 'open' : ''}`}>
+        <nav className="mobile-nav-links" aria-label="Điều hướng di động">
+          {NAV_ITEMS.map((item) => {
+            const Icon = item.icon;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                className={`mobile-nav-link ${activeView === item.id ? 'active' : ''}`}
+                aria-current={activeView === item.id ? 'page' : undefined}
+                onClick={() => handleNavClick(item.id)}
+              >
+                <Icon size={18} strokeWidth={1.75} aria-hidden="true" />
+                <span>{item.label}</span>
+              </button>
+            );
+          })}
+
+          {user && (
+            <>
+              <div className="mobile-divider" />
+              {!isAdmin && (
+                <button
+                  type="button"
+                  className={`mobile-nav-link ${activeView === 'my-bookings' ? 'active' : ''}`}
+                  onClick={() => handleNavClick('my-bookings')}
+                >
+                  <FolderKanban size={18} strokeWidth={1.75} aria-hidden="true" />
+                  <span>Lịch Hẹn & Voucher Của Tôi</span>
+                </button>
+              )}
+              {isAdmin && (
+                <button
+                  type="button"
+                  className={`mobile-nav-link ${activeView === 'admin' ? 'active' : ''}`}
+                  onClick={() => handleNavClick('admin')}
+                >
+                  <Shield size={18} strokeWidth={1.75} aria-hidden="true" />
+                  <span>Quản Trị Studio (Admin)</span>
+                </button>
+              )}
+              <button
+                type="button"
+                className="mobile-nav-link danger"
+                onClick={handleLogout}
+              >
+                <LogOut size={18} strokeWidth={1.75} aria-hidden="true" />
+                <span>Đăng Xuất</span>
+              </button>
+            </>
+          )}
+        </nav>
+
+        <div className="mobile-drawer-actions">
+          <button
+            type="button"
+            className="btn-primary btn-block"
+            onClick={() => handleNavClick('booking')}
+          >
+            <Calendar size={16} strokeWidth={1.85} aria-hidden="true" />
+            <span>Đặt Lịch Ngay</span>
+          </button>
+          {!user && (
+            <button
+              type="button"
+              className="btn-secondary btn-block"
+              onClick={() => {
+                setMobileMenuOpen(false);
+                openAuthModal('login');
+              }}
+            >
+              <User size={16} strokeWidth={1.85} aria-hidden="true" />
+              <span>Đăng Nhập / Đăng Ký</span>
+            </button>
           )}
         </div>
       </div>

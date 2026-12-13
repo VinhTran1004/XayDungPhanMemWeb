@@ -3,8 +3,8 @@ const supabase = require('../config/supabase');
 const authRoutes = require('./authRoutes');
 const catalogRoutes = require('./catalogRoutes');
 const bookingRoutes = require('./bookingRoutes');
-const proofingRoutes = require('./proofingRoutes');
 const adminRoutes = require('./adminRoutes');
+const paymentRoutes = require('./paymentRoutes');
 
 const router = express.Router();
 
@@ -29,7 +29,7 @@ router.get('/health', async (req, res) => {
 router.use('/auth', authRoutes);
 router.use('/catalog', catalogRoutes);
 router.use('/bookings', bookingRoutes);
-router.use('/albums', proofingRoutes);
 router.use('/admin', adminRoutes);
+router.use('/payments', paymentRoutes);
 
 module.exports = router;

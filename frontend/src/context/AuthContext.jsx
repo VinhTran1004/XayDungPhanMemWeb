@@ -63,6 +63,42 @@ export function AuthProvider({ children }) {
     }
   };
 
+  const loginWithGoogle = async (credential) => {
+    try {
+      const res = await authApi.googleLogin(credential);
+      if (res.success && res.data?.token) {
+        localStorage.setItem('studio_token', res.data.token);
+        setToken(res.data.token);
+        setUser(res.data.user);
+        showToast(`Đăng nhập Google thành công! Chào mừng ${res.data.user.ho_ten}`, 'success');
+        setIsAuthModalOpen(false);
+        return res.data;
+      }
+      throw new Error(res.message || 'Đăng nhập Google thất bại');
+    } catch (err) {
+      showToast(err.message || 'Không thể đăng nhập bằng Google', 'error');
+      throw err;
+    }
+  };
+
+  const loginWithFacebook = async (code, redirectUri) => {
+    try {
+      const res = await authApi.facebookLogin(code, redirectUri);
+      if (res.success && res.data?.token) {
+        localStorage.setItem('studio_token', res.data.token);
+        setToken(res.data.token);
+        setUser(res.data.user);
+        showToast(`Đăng nhập Facebook thành công! Chào mừng ${res.data.user.ho_ten}`, 'success');
+        setIsAuthModalOpen(false);
+        return res.data;
+      }
+      throw new Error(res.message || 'Đăng nhập Facebook thất bại');
+    } catch (err) {
+      showToast(err.message || 'Không thể đăng nhập bằng Facebook', 'error');
+      throw err;
+    }
+  };
+
   const register = async (formData) => {
     try {
       const res = await authApi.register(formData);
@@ -111,6 +147,8 @@ export function AuthProvider({ children }) {
         isPhotographer,
         isCustomer,
         login,
+        loginWithGoogle,
+        loginWithFacebook,
         register,
         logout,
         isAuthModalOpen,

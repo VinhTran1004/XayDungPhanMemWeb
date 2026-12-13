@@ -1,0 +1,1016 @@
+{
+	"columns": [
+		{
+			"table_name": "album",
+			"column_name": "id",
+			"data_type": "integer",
+			"udt_name": "int4",
+			"is_nullable": "NO",
+			"column_default": "nextval('album_id_seq'::regclass)"
+		},
+		{
+			"table_name": "album",
+			"column_name": "don_dat_lich_id",
+			"data_type": "integer",
+			"udt_name": "int4",
+			"is_nullable": "YES",
+			"column_default": null
+		},
+		{
+			"table_name": "album",
+			"column_name": "tieu_de",
+			"data_type": "character varying",
+			"udt_name": "varchar",
+			"is_nullable": "NO",
+			"column_default": null
+		},
+		{
+			"table_name": "album",
+			"column_name": "tong_so_anh_tho",
+			"data_type": "integer",
+			"udt_name": "int4",
+			"is_nullable": "YES",
+			"column_default": "0"
+		},
+		{
+			"table_name": "album",
+			"column_name": "so_anh_toi_da_duoc_chon",
+			"data_type": "integer",
+			"udt_name": "int4",
+			"is_nullable": "NO",
+			"column_default": null
+		},
+		{
+			"table_name": "album",
+			"column_name": "so_anh_da_chon",
+			"data_type": "integer",
+			"udt_name": "int4",
+			"is_nullable": "YES",
+			"column_default": "0"
+		},
+		{
+			"table_name": "album",
+			"column_name": "trang_thai_album",
+			"data_type": "character varying",
+			"udt_name": "varchar",
+			"is_nullable": "YES",
+			"column_default": "'cho_khach_duyet'::character varying"
+		},
+		{
+			"table_name": "album",
+			"column_name": "thoi_gian_chot_anh",
+			"data_type": "timestamp with time zone",
+			"udt_name": "timestamptz",
+			"is_nullable": "YES",
+			"column_default": null
+		},
+		{
+			"table_name": "album",
+			"column_name": "ngay_tao",
+			"data_type": "timestamp with time zone",
+			"udt_name": "timestamptz",
+			"is_nullable": "YES",
+			"column_default": "timezone('utc'::text, now())"
+		},
+		{
+			"table_name": "anh_album",
+			"column_name": "id",
+			"data_type": "integer",
+			"udt_name": "int4",
+			"is_nullable": "NO",
+			"column_default": "nextval('anh_album_id_seq'::regclass)"
+		},
+		{
+			"table_name": "anh_album",
+			"column_name": "album_id",
+			"data_type": "integer",
+			"udt_name": "int4",
+			"is_nullable": "YES",
+			"column_default": null
+		},
+		{
+			"table_name": "anh_album",
+			"column_name": "duong_dan_anh_tho",
+			"data_type": "text",
+			"udt_name": "text",
+			"is_nullable": "NO",
+			"column_default": null
+		},
+		{
+			"table_name": "anh_album",
+			"column_name": "duong_dan_anh_hoan_thien",
+			"data_type": "text",
+			"udt_name": "text",
+			"is_nullable": "YES",
+			"column_default": null
+		},
+		{
+			"table_name": "anh_album",
+			"column_name": "duoc_chon",
+			"data_type": "boolean",
+			"udt_name": "bool",
+			"is_nullable": "YES",
+			"column_default": "false"
+		},
+		{
+			"table_name": "anh_album",
+			"column_name": "ghi_chu_khach",
+			"data_type": "text",
+			"udt_name": "text",
+			"is_nullable": "YES",
+			"column_default": null
+		},
+		{
+			"table_name": "anh_album",
+			"column_name": "ngay_tai_len",
+			"data_type": "timestamp with time zone",
+			"udt_name": "timestamptz",
+			"is_nullable": "YES",
+			"column_default": "timezone('utc'::text, now())"
+		},
+		{
+			"table_name": "chi_tiet_dich_vu_them",
+			"column_name": "id",
+			"data_type": "integer",
+			"udt_name": "int4",
+			"is_nullable": "NO",
+			"column_default": "nextval('chi_tiet_dich_vu_them_id_seq'::regclass)"
+		},
+		{
+			"table_name": "chi_tiet_dich_vu_them",
+			"column_name": "don_dat_lich_id",
+			"data_type": "integer",
+			"udt_name": "int4",
+			"is_nullable": "YES",
+			"column_default": null
+		},
+		{
+			"table_name": "chi_tiet_dich_vu_them",
+			"column_name": "dich_vu_cong_them_id",
+			"data_type": "integer",
+			"udt_name": "int4",
+			"is_nullable": "YES",
+			"column_default": null
+		},
+		{
+			"table_name": "chi_tiet_dich_vu_them",
+			"column_name": "so_luong",
+			"data_type": "integer",
+			"udt_name": "int4",
+			"is_nullable": "YES",
+			"column_default": "1"
+		},
+		{
+			"table_name": "chi_tiet_dich_vu_them",
+			"column_name": "don_gia",
+			"data_type": "numeric",
+			"udt_name": "numeric",
+			"is_nullable": "NO",
+			"column_default": null
+		},
+		{
+			"table_name": "chi_tiet_dich_vu_them",
+			"column_name": "thanh_tien",
+			"data_type": "numeric",
+			"udt_name": "numeric",
+			"is_nullable": "NO",
+			"column_default": null
+		},
+		{
+			"table_name": "concept",
+			"column_name": "id",
+			"data_type": "integer",
+			"udt_name": "int4",
+			"is_nullable": "NO",
+			"column_default": "nextval('concept_id_seq'::regclass)"
+		},
+		{
+			"table_name": "concept",
+			"column_name": "danh_muc_id",
+			"data_type": "integer",
+			"udt_name": "int4",
+			"is_nullable": "YES",
+			"column_default": null
+		},
+		{
+			"table_name": "concept",
+			"column_name": "phong_chup_id",
+			"data_type": "integer",
+			"udt_name": "int4",
+			"is_nullable": "YES",
+			"column_default": null
+		},
+		{
+			"table_name": "concept",
+			"column_name": "ten_concept",
+			"data_type": "character varying",
+			"udt_name": "varchar",
+			"is_nullable": "NO",
+			"column_default": null
+		},
+		{
+			"table_name": "concept",
+			"column_name": "duong_dan_concept",
+			"data_type": "character varying",
+			"udt_name": "varchar",
+			"is_nullable": "NO",
+			"column_default": null
+		},
+		{
+			"table_name": "concept",
+			"column_name": "mo_ta",
+			"data_type": "text",
+			"udt_name": "text",
+			"is_nullable": "YES",
+			"column_default": null
+		},
+		{
+			"table_name": "concept",
+			"column_name": "hinh_dai_dien",
+			"data_type": "text",
+			"udt_name": "text",
+			"is_nullable": "NO",
+			"column_default": null
+		},
+		{
+			"table_name": "concept",
+			"column_name": "danh_sach_hinh_mau",
+			"data_type": "ARRAY",
+			"udt_name": "_text",
+			"is_nullable": "YES",
+			"column_default": "'{}'::text[]"
+		},
+		{
+			"table_name": "concept",
+			"column_name": "goi_y_trang_phuc",
+			"data_type": "text",
+			"udt_name": "text",
+			"is_nullable": "YES",
+			"column_default": null
+		},
+		{
+			"table_name": "concept",
+			"column_name": "trang_thai",
+			"data_type": "boolean",
+			"udt_name": "bool",
+			"is_nullable": "YES",
+			"column_default": "true"
+		},
+		{
+			"table_name": "danh_muc_dich_vu",
+			"column_name": "id",
+			"data_type": "integer",
+			"udt_name": "int4",
+			"is_nullable": "NO",
+			"column_default": "nextval('danh_muc_dich_vu_id_seq'::regclass)"
+		},
+		{
+			"table_name": "danh_muc_dich_vu",
+			"column_name": "ten_danh_muc",
+			"data_type": "character varying",
+			"udt_name": "varchar",
+			"is_nullable": "NO",
+			"column_default": null
+		},
+		{
+			"table_name": "danh_muc_dich_vu",
+			"column_name": "duong_dan_danh_muc",
+			"data_type": "character varying",
+			"udt_name": "varchar",
+			"is_nullable": "NO",
+			"column_default": null
+		},
+		{
+			"table_name": "danh_muc_dich_vu",
+			"column_name": "mo_ta",
+			"data_type": "text",
+			"udt_name": "text",
+			"is_nullable": "YES",
+			"column_default": null
+		},
+		{
+			"table_name": "danh_muc_dich_vu",
+			"column_name": "hinh_dai_dien",
+			"data_type": "text",
+			"udt_name": "text",
+			"is_nullable": "YES",
+			"column_default": null
+		},
+		{
+			"table_name": "danh_muc_dich_vu",
+			"column_name": "trang_thai",
+			"data_type": "boolean",
+			"udt_name": "bool",
+			"is_nullable": "YES",
+			"column_default": "true"
+		},
+		{
+			"table_name": "dich_vu_cong_them",
+			"column_name": "id",
+			"data_type": "integer",
+			"udt_name": "int4",
+			"is_nullable": "NO",
+			"column_default": "nextval('dich_vu_cong_them_id_seq'::regclass)"
+		},
+		{
+			"table_name": "dich_vu_cong_them",
+			"column_name": "ten_dich_vu",
+			"data_type": "character varying",
+			"udt_name": "varchar",
+			"is_nullable": "NO",
+			"column_default": null
+		},
+		{
+			"table_name": "dich_vu_cong_them",
+			"column_name": "gia",
+			"data_type": "numeric",
+			"udt_name": "numeric",
+			"is_nullable": "NO",
+			"column_default": null
+		},
+		{
+			"table_name": "dich_vu_cong_them",
+			"column_name": "don_vi_tinh",
+			"data_type": "character varying",
+			"udt_name": "varchar",
+			"is_nullable": "YES",
+			"column_default": "'lan'::character varying"
+		},
+		{
+			"table_name": "dich_vu_cong_them",
+			"column_name": "mo_ta",
+			"data_type": "text",
+			"udt_name": "text",
+			"is_nullable": "YES",
+			"column_default": null
+		},
+		{
+			"table_name": "dich_vu_cong_them",
+			"column_name": "trang_thai",
+			"data_type": "boolean",
+			"udt_name": "bool",
+			"is_nullable": "YES",
+			"column_default": "true"
+		},
+		{
+			"table_name": "don_dat_lich",
+			"column_name": "id",
+			"data_type": "integer",
+			"udt_name": "int4",
+			"is_nullable": "NO",
+			"column_default": "nextval('don_dat_lich_id_seq'::regclass)"
+		},
+		{
+			"table_name": "don_dat_lich",
+			"column_name": "ma_don",
+			"data_type": "character varying",
+			"udt_name": "varchar",
+			"is_nullable": "NO",
+			"column_default": null
+		},
+		{
+			"table_name": "don_dat_lich",
+			"column_name": "khach_hang_id",
+			"data_type": "integer",
+			"udt_name": "int4",
+			"is_nullable": "YES",
+			"column_default": null
+		},
+		{
+			"table_name": "don_dat_lich",
+			"column_name": "tho_chup_id",
+			"data_type": "integer",
+			"udt_name": "int4",
+			"is_nullable": "YES",
+			"column_default": null
+		},
+		{
+			"table_name": "don_dat_lich",
+			"column_name": "phong_chup_id",
+			"data_type": "integer",
+			"udt_name": "int4",
+			"is_nullable": "YES",
+			"column_default": null
+		},
+		{
+			"table_name": "don_dat_lich",
+			"column_name": "concept_id",
+			"data_type": "integer",
+			"udt_name": "int4",
+			"is_nullable": "YES",
+			"column_default": null
+		},
+		{
+			"table_name": "don_dat_lich",
+			"column_name": "goi_dich_vu_id",
+			"data_type": "integer",
+			"udt_name": "int4",
+			"is_nullable": "YES",
+			"column_default": null
+		},
+		{
+			"table_name": "don_dat_lich",
+			"column_name": "khung_gio_id",
+			"data_type": "integer",
+			"udt_name": "int4",
+			"is_nullable": "YES",
+			"column_default": null
+		},
+		{
+			"table_name": "don_dat_lich",
+			"column_name": "ngay_chup",
+			"data_type": "date",
+			"udt_name": "date",
+			"is_nullable": "NO",
+			"column_default": null
+		},
+		{
+			"table_name": "don_dat_lich",
+			"column_name": "tong_tien",
+			"data_type": "numeric",
+			"udt_name": "numeric",
+			"is_nullable": "NO",
+			"column_default": null
+		},
+		{
+			"table_name": "don_dat_lich",
+			"column_name": "tien_coc",
+			"data_type": "numeric",
+			"udt_name": "numeric",
+			"is_nullable": "NO",
+			"column_default": null
+		},
+		{
+			"table_name": "don_dat_lich",
+			"column_name": "tien_con_lai",
+			"data_type": "numeric",
+			"udt_name": "numeric",
+			"is_nullable": "NO",
+			"column_default": null
+		},
+		{
+			"table_name": "don_dat_lich",
+			"column_name": "trang_thai_don",
+			"data_type": "character varying",
+			"udt_name": "varchar",
+			"is_nullable": "YES",
+			"column_default": "'cho_thanh_toan_coc'::character varying"
+		},
+		{
+			"table_name": "don_dat_lich",
+			"column_name": "trang_thai_thanh_toan",
+			"data_type": "character varying",
+			"udt_name": "varchar",
+			"is_nullable": "YES",
+			"column_default": "'chua_thanh_toan'::character varying"
+		},
+		{
+			"table_name": "don_dat_lich",
+			"column_name": "so_lan_doi_lich",
+			"data_type": "integer",
+			"udt_name": "int4",
+			"is_nullable": "YES",
+			"column_default": "0"
+		},
+		{
+			"table_name": "don_dat_lich",
+			"column_name": "thoi_gian_het_han_giu_cho",
+			"data_type": "timestamp with time zone",
+			"udt_name": "timestamptz",
+			"is_nullable": "YES",
+			"column_default": null
+		},
+		{
+			"table_name": "don_dat_lich",
+			"column_name": "ghi_chu_khach_hang",
+			"data_type": "text",
+			"udt_name": "text",
+			"is_nullable": "YES",
+			"column_default": null
+		},
+		{
+			"table_name": "don_dat_lich",
+			"column_name": "ghi_chu_noi_bo",
+			"data_type": "text",
+			"udt_name": "text",
+			"is_nullable": "YES",
+			"column_default": null
+		},
+		{
+			"table_name": "don_dat_lich",
+			"column_name": "ngay_tao",
+			"data_type": "timestamp with time zone",
+			"udt_name": "timestamptz",
+			"is_nullable": "YES",
+			"column_default": "timezone('utc'::text, now())"
+		},
+		{
+			"table_name": "goi_dich_vu",
+			"column_name": "id",
+			"data_type": "integer",
+			"udt_name": "int4",
+			"is_nullable": "NO",
+			"column_default": "nextval('goi_dich_vu_id_seq'::regclass)"
+		},
+		{
+			"table_name": "goi_dich_vu",
+			"column_name": "ten_goi",
+			"data_type": "character varying",
+			"udt_name": "varchar",
+			"is_nullable": "NO",
+			"column_default": null
+		},
+		{
+			"table_name": "goi_dich_vu",
+			"column_name": "ma_goi",
+			"data_type": "character varying",
+			"udt_name": "varchar",
+			"is_nullable": "NO",
+			"column_default": null
+		},
+		{
+			"table_name": "goi_dich_vu",
+			"column_name": "mo_ta",
+			"data_type": "text",
+			"udt_name": "text",
+			"is_nullable": "YES",
+			"column_default": null
+		},
+		{
+			"table_name": "goi_dich_vu",
+			"column_name": "gia_co_ban",
+			"data_type": "numeric",
+			"udt_name": "numeric",
+			"is_nullable": "NO",
+			"column_default": null
+		},
+		{
+			"table_name": "goi_dich_vu",
+			"column_name": "thoi_luong_phut",
+			"data_type": "integer",
+			"udt_name": "int4",
+			"is_nullable": "NO",
+			"column_default": null
+		},
+		{
+			"table_name": "goi_dich_vu",
+			"column_name": "so_anh_chinh_sua",
+			"data_type": "integer",
+			"udt_name": "int4",
+			"is_nullable": "NO",
+			"column_default": null
+		},
+		{
+			"table_name": "goi_dich_vu",
+			"column_name": "so_trang_phuc_toi_da",
+			"data_type": "integer",
+			"udt_name": "int4",
+			"is_nullable": "YES",
+			"column_default": "1"
+		},
+		{
+			"table_name": "goi_dich_vu",
+			"column_name": "trang_thai",
+			"data_type": "boolean",
+			"udt_name": "bool",
+			"is_nullable": "YES",
+			"column_default": "true"
+		},
+		{
+			"table_name": "khung_gio_chup",
+			"column_name": "id",
+			"data_type": "integer",
+			"udt_name": "int4",
+			"is_nullable": "NO",
+			"column_default": "nextval('khung_gio_chup_id_seq'::regclass)"
+		},
+		{
+			"table_name": "khung_gio_chup",
+			"column_name": "ca_chup",
+			"data_type": "character varying",
+			"udt_name": "varchar",
+			"is_nullable": "NO",
+			"column_default": null
+		},
+		{
+			"table_name": "khung_gio_chup",
+			"column_name": "gio_bat_dau",
+			"data_type": "time without time zone",
+			"udt_name": "time",
+			"is_nullable": "NO",
+			"column_default": null
+		},
+		{
+			"table_name": "khung_gio_chup",
+			"column_name": "gio_ket_thuc",
+			"data_type": "time without time zone",
+			"udt_name": "time",
+			"is_nullable": "NO",
+			"column_default": null
+		},
+		{
+			"table_name": "khung_gio_chup",
+			"column_name": "trang_thai",
+			"data_type": "boolean",
+			"udt_name": "bool",
+			"is_nullable": "YES",
+			"column_default": "true"
+		},
+		{
+			"table_name": "lich_su_thanh_toan",
+			"column_name": "id",
+			"data_type": "integer",
+			"udt_name": "int4",
+			"is_nullable": "NO",
+			"column_default": "nextval('lich_su_thanh_toan_id_seq'::regclass)"
+		},
+		{
+			"table_name": "lich_su_thanh_toan",
+			"column_name": "don_dat_lich_id",
+			"data_type": "integer",
+			"udt_name": "int4",
+			"is_nullable": "YES",
+			"column_default": null
+		},
+		{
+			"table_name": "lich_su_thanh_toan",
+			"column_name": "loai_thanh_toan",
+			"data_type": "character varying",
+			"udt_name": "varchar",
+			"is_nullable": "NO",
+			"column_default": null
+		},
+		{
+			"table_name": "lich_su_thanh_toan",
+			"column_name": "so_tien",
+			"data_type": "numeric",
+			"udt_name": "numeric",
+			"is_nullable": "NO",
+			"column_default": null
+		},
+		{
+			"table_name": "lich_su_thanh_toan",
+			"column_name": "hinh_thuc",
+			"data_type": "character varying",
+			"udt_name": "varchar",
+			"is_nullable": "YES",
+			"column_default": "'chuyen_khoan'::character varying"
+		},
+		{
+			"table_name": "lich_su_thanh_toan",
+			"column_name": "ma_giao_dich",
+			"data_type": "character varying",
+			"udt_name": "varchar",
+			"is_nullable": "YES",
+			"column_default": null
+		},
+		{
+			"table_name": "lich_su_thanh_toan",
+			"column_name": "trang_thai",
+			"data_type": "character varying",
+			"udt_name": "varchar",
+			"is_nullable": "YES",
+			"column_default": "'thanh_cong'::character varying"
+		},
+		{
+			"table_name": "lich_su_thanh_toan",
+			"column_name": "ngay_thanh_toan",
+			"data_type": "timestamp with time zone",
+			"udt_name": "timestamptz",
+			"is_nullable": "YES",
+			"column_default": "timezone('utc'::text, now())"
+		},
+		{
+			"table_name": "nguoi_dung",
+			"column_name": "id",
+			"data_type": "integer",
+			"udt_name": "int4",
+			"is_nullable": "NO",
+			"column_default": "nextval('nguoi_dung_id_seq'::regclass)"
+		},
+		{
+			"table_name": "nguoi_dung",
+			"column_name": "ho_ten",
+			"data_type": "character varying",
+			"udt_name": "varchar",
+			"is_nullable": "NO",
+			"column_default": null
+		},
+		{
+			"table_name": "nguoi_dung",
+			"column_name": "email",
+			"data_type": "character varying",
+			"udt_name": "varchar",
+			"is_nullable": "NO",
+			"column_default": null
+		},
+		{
+			"table_name": "nguoi_dung",
+			"column_name": "so_dien_thoai",
+			"data_type": "character varying",
+			"udt_name": "varchar",
+			"is_nullable": "NO",
+			"column_default": null
+		},
+		{
+			"table_name": "nguoi_dung",
+			"column_name": "mat_khau",
+			"data_type": "text",
+			"udt_name": "text",
+			"is_nullable": "NO",
+			"column_default": null
+		},
+		{
+			"table_name": "nguoi_dung",
+			"column_name": "vai_tro",
+			"data_type": "character varying",
+			"udt_name": "varchar",
+			"is_nullable": "YES",
+			"column_default": "'khach_hang'::character varying"
+		},
+		{
+			"table_name": "nguoi_dung",
+			"column_name": "anh_dai_dien",
+			"data_type": "text",
+			"udt_name": "text",
+			"is_nullable": "YES",
+			"column_default": null
+		},
+		{
+			"table_name": "nguoi_dung",
+			"column_name": "trang_thai",
+			"data_type": "boolean",
+			"udt_name": "bool",
+			"is_nullable": "YES",
+			"column_default": "true"
+		},
+		{
+			"table_name": "nguoi_dung",
+			"column_name": "ngay_tao",
+			"data_type": "timestamp with time zone",
+			"udt_name": "timestamptz",
+			"is_nullable": "YES",
+			"column_default": "timezone('utc'::text, now())"
+		},
+		{
+			"table_name": "phong_chup",
+			"column_name": "id",
+			"data_type": "integer",
+			"udt_name": "int4",
+			"is_nullable": "NO",
+			"column_default": "nextval('phong_chup_id_seq'::regclass)"
+		},
+		{
+			"table_name": "phong_chup",
+			"column_name": "ten_phong",
+			"data_type": "character varying",
+			"udt_name": "varchar",
+			"is_nullable": "NO",
+			"column_default": null
+		},
+		{
+			"table_name": "phong_chup",
+			"column_name": "phong_cach",
+			"data_type": "character varying",
+			"udt_name": "varchar",
+			"is_nullable": "NO",
+			"column_default": null
+		},
+		{
+			"table_name": "phong_chup",
+			"column_name": "mo_ta",
+			"data_type": "text",
+			"udt_name": "text",
+			"is_nullable": "YES",
+			"column_default": null
+		},
+		{
+			"table_name": "phong_chup",
+			"column_name": "trang_thai",
+			"data_type": "boolean",
+			"udt_name": "bool",
+			"is_nullable": "YES",
+			"column_default": "true"
+		}
+	],
+	"constraints": [
+		{
+			"table_name": "album",
+			"constraint_type": "FOREIGN KEY",
+			"column_name": "don_dat_lich_id",
+			"foreign_table_name": "don_dat_lich",
+			"foreign_column_name": "id"
+		},
+		{
+			"table_name": "album",
+			"constraint_type": "PRIMARY KEY",
+			"column_name": "id",
+			"foreign_table_name": "album",
+			"foreign_column_name": "id"
+		},
+		{
+			"table_name": "album",
+			"constraint_type": "UNIQUE",
+			"column_name": "don_dat_lich_id",
+			"foreign_table_name": "album",
+			"foreign_column_name": "don_dat_lich_id"
+		},
+		{
+			"table_name": "anh_album",
+			"constraint_type": "FOREIGN KEY",
+			"column_name": "album_id",
+			"foreign_table_name": "album",
+			"foreign_column_name": "id"
+		},
+		{
+			"table_name": "anh_album",
+			"constraint_type": "PRIMARY KEY",
+			"column_name": "id",
+			"foreign_table_name": "anh_album",
+			"foreign_column_name": "id"
+		},
+		{
+			"table_name": "chi_tiet_dich_vu_them",
+			"constraint_type": "FOREIGN KEY",
+			"column_name": "don_dat_lich_id",
+			"foreign_table_name": "don_dat_lich",
+			"foreign_column_name": "id"
+		},
+		{
+			"table_name": "chi_tiet_dich_vu_them",
+			"constraint_type": "FOREIGN KEY",
+			"column_name": "dich_vu_cong_them_id",
+			"foreign_table_name": "dich_vu_cong_them",
+			"foreign_column_name": "id"
+		},
+		{
+			"table_name": "chi_tiet_dich_vu_them",
+			"constraint_type": "PRIMARY KEY",
+			"column_name": "id",
+			"foreign_table_name": "chi_tiet_dich_vu_them",
+			"foreign_column_name": "id"
+		},
+		{
+			"table_name": "concept",
+			"constraint_type": "FOREIGN KEY",
+			"column_name": "danh_muc_id",
+			"foreign_table_name": "danh_muc_dich_vu",
+			"foreign_column_name": "id"
+		},
+		{
+			"table_name": "concept",
+			"constraint_type": "FOREIGN KEY",
+			"column_name": "phong_chup_id",
+			"foreign_table_name": "phong_chup",
+			"foreign_column_name": "id"
+		},
+		{
+			"table_name": "concept",
+			"constraint_type": "PRIMARY KEY",
+			"column_name": "id",
+			"foreign_table_name": "concept",
+			"foreign_column_name": "id"
+		},
+		{
+			"table_name": "concept",
+			"constraint_type": "UNIQUE",
+			"column_name": "duong_dan_concept",
+			"foreign_table_name": "concept",
+			"foreign_column_name": "duong_dan_concept"
+		},
+		{
+			"table_name": "danh_muc_dich_vu",
+			"constraint_type": "PRIMARY KEY",
+			"column_name": "id",
+			"foreign_table_name": "danh_muc_dich_vu",
+			"foreign_column_name": "id"
+		},
+		{
+			"table_name": "danh_muc_dich_vu",
+			"constraint_type": "UNIQUE",
+			"column_name": "duong_dan_danh_muc",
+			"foreign_table_name": "danh_muc_dich_vu",
+			"foreign_column_name": "duong_dan_danh_muc"
+		},
+		{
+			"table_name": "dich_vu_cong_them",
+			"constraint_type": "PRIMARY KEY",
+			"column_name": "id",
+			"foreign_table_name": "dich_vu_cong_them",
+			"foreign_column_name": "id"
+		},
+		{
+			"table_name": "don_dat_lich",
+			"constraint_type": "FOREIGN KEY",
+			"column_name": "khach_hang_id",
+			"foreign_table_name": "nguoi_dung",
+			"foreign_column_name": "id"
+		},
+		{
+			"table_name": "don_dat_lich",
+			"constraint_type": "FOREIGN KEY",
+			"column_name": "tho_chup_id",
+			"foreign_table_name": "nguoi_dung",
+			"foreign_column_name": "id"
+		},
+		{
+			"table_name": "don_dat_lich",
+			"constraint_type": "FOREIGN KEY",
+			"column_name": "phong_chup_id",
+			"foreign_table_name": "phong_chup",
+			"foreign_column_name": "id"
+		},
+		{
+			"table_name": "don_dat_lich",
+			"constraint_type": "FOREIGN KEY",
+			"column_name": "concept_id",
+			"foreign_table_name": "concept",
+			"foreign_column_name": "id"
+		},
+		{
+			"table_name": "don_dat_lich",
+			"constraint_type": "FOREIGN KEY",
+			"column_name": "goi_dich_vu_id",
+			"foreign_table_name": "goi_dich_vu",
+			"foreign_column_name": "id"
+		},
+		{
+			"table_name": "don_dat_lich",
+			"constraint_type": "FOREIGN KEY",
+			"column_name": "khung_gio_id",
+			"foreign_table_name": "khung_gio_chup",
+			"foreign_column_name": "id"
+		},
+		{
+			"table_name": "don_dat_lich",
+			"constraint_type": "PRIMARY KEY",
+			"column_name": "id",
+			"foreign_table_name": "don_dat_lich",
+			"foreign_column_name": "id"
+		},
+		{
+			"table_name": "don_dat_lich",
+			"constraint_type": "UNIQUE",
+			"column_name": "ma_don",
+			"foreign_table_name": "don_dat_lich",
+			"foreign_column_name": "ma_don"
+		},
+		{
+			"table_name": "goi_dich_vu",
+			"constraint_type": "PRIMARY KEY",
+			"column_name": "id",
+			"foreign_table_name": "goi_dich_vu",
+			"foreign_column_name": "id"
+		},
+		{
+			"table_name": "goi_dich_vu",
+			"constraint_type": "UNIQUE",
+			"column_name": "ma_goi",
+			"foreign_table_name": "goi_dich_vu",
+			"foreign_column_name": "ma_goi"
+		},
+		{
+			"table_name": "khung_gio_chup",
+			"constraint_type": "PRIMARY KEY",
+			"column_name": "id",
+			"foreign_table_name": "khung_gio_chup",
+			"foreign_column_name": "id"
+		},
+		{
+			"table_name": "lich_su_thanh_toan",
+			"constraint_type": "FOREIGN KEY",
+			"column_name": "don_dat_lich_id",
+			"foreign_table_name": "don_dat_lich",
+			"foreign_column_name": "id"
+		},
+		{
+			"table_name": "lich_su_thanh_toan",
+			"constraint_type": "PRIMARY KEY",
+			"column_name": "id",
+			"foreign_table_name": "lich_su_thanh_toan",
+			"foreign_column_name": "id"
+		},
+		{
+			"table_name": "nguoi_dung",
+			"constraint_type": "PRIMARY KEY",
+			"column_name": "id",
+			"foreign_table_name": "nguoi_dung",
+			"foreign_column_name": "id"
+		},
+		{
+			"table_name": "nguoi_dung",
+			"constraint_type": "UNIQUE",
+			"column_name": "email",
+			"foreign_table_name": "nguoi_dung",
+			"foreign_column_name": "email"
+		},
+		{
+			"table_name": "phong_chup",
+			"constraint_type": "PRIMARY KEY",
+			"column_name": "id",
+			"foreign_table_name": "phong_chup",
+			"foreign_column_name": "id"
+		}
+	],
+	"enums": null
+}

@@ -47,7 +47,7 @@ const createBookingSchema = z.object({
 });
 
 const payDepositSchema = z.object({
-  hinh_thuc: z.enum(['chuyen_khoan', 'tien_mat']).optional().default('chuyen_khoan'),
+  hinh_thuc: z.enum(['chuyen_khoan', 'tien_mat', 'vnpay']).optional().default('chuyen_khoan'),
   ma_giao_dich: z.string().trim().max(100).optional().nullable(),
 });
 
@@ -85,14 +85,13 @@ const generateCode = (prefix) => {
   return `${prefix}-${ym}-${suffix}`;
 };
 
-const buildQrPaymentInfo = (booking) => ({
+const buildPaymentInfo = (booking) => ({
   ma_don: booking.ma_don,
   so_tien_coc: Number(booking.tien_coc),
-  noi_dung_chuyen_khoan: booking.ma_don,
+  noi_dung_thanh_toan: `Thanh toan coc 30% don dat lich ${booking.ma_don}`,
   het_han_giu_cho: booking.thoi_gian_het_han_giu_cho,
-  ngan_hang: process.env.STUDIO_BANK_NAME || 'MB Bank',
-  so_tai_khoan: process.env.STUDIO_BANK_ACCOUNT || '0123456789',
-  chu_tai_khoan: process.env.STUDIO_BANK_HOLDER || 'BO PHOTO STUDIO',
+  cong_thanh_toan: 'VNPay',
+  don_vi_thu_huong: process.env.STUDIO_BANK_HOLDER || 'BO PHOTO STUDIO',
 });
 
 const parsePositiveId = (rawId, label = 'ID đơn đặt lịch') => {
@@ -331,7 +330,7 @@ const createBooking = async (req, res, next) => {
         : 'Đặt lịch thành công! Vui lòng thanh toán tiền cọc 30% trong vòng 15 phút để giữ chỗ',
       data: {
         booking: fullBooking,
-        thong_tin_chuyen_khoan: isZeroDeposit ? null : buildQrPaymentInfo(fullBooking),
+        thong_tin_thanh_toan: isZeroDeposit ? null : buildPaymentInfo(fullBooking),
       },
     });
   } catch (err) {
@@ -487,8 +486,8 @@ const getBookingDetail = async (req, res, next) => {
       data: {
         ...booking,
         lich_su_thanh_toan: payments || [],
-        thong_tin_chuyen_khoan:
-          booking.trang_thai_don === 'cho_thanh_toan_coc' ? buildQrPaymentInfo(booking) : null,
+        thong_tin_thanh_toan:
+          booking.trang_thai_don === 'cho_thanh_toan_coc' ? buildPaymentInfo(booking) : null,
       },
     });
   } catch (err) {

@@ -1,5 +1,5 @@
-import React, { useState, useEffect } from 'react';
-import { bookingApi } from '../api/client';
+import React, { useState, useEffect, useCallback } from 'react';
+import { bookingApi, paymentApi } from '../api/client';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import {
@@ -10,103 +10,225 @@ import {
   Tag,
   RefreshCw,
   XCircle,
-  Image,
   CheckCircle2,
-  ChevronRight,
-  ShieldAlert,
   CreditCard,
   Copy,
+  Camera,
+  Layers,
+  X,
+  Plus,
+  ShieldCheck,
 } from 'lucide-react';
+import './booking-flow.css';
 
-export default function MyBookingsView({ setActiveView, onOpenAlbum }) {
-  const { user, openAuthModal } = useAuth();
+const DEFAULT_STUDIO_SLOTS = [
+  { khung_gio_id: 1, ca_chup: 'Ca 1 (Sáng)', gio_bat_dau: '08:30', gio_ket_thuc: '10:00', kha_dung: true },
+  { khung_gio_id: 2, ca_chup: 'Ca 2 (Trưa)', gio_bat_dau: '10:30', gio_ket_thuc: '12:00', kha_dung: true },
+  { khung_gio_id: 3, ca_chup: 'Ca 3 (Chiều sớm)', gio_bat_dau: '13:30', gio_ket_thuc: '15:00', kha_dung: true },
+  { khung_gio_id: 4, ca_chup: 'Ca 4 (Chiều muộn)', gio_bat_dau: '15:30', gio_ket_thuc: '17:00', kha_dung: true },
+  { khung_gio_id: 5, ca_chup: 'Ca 5 (Tối sớm)', gio_bat_dau: '17:30', gio_ket_thuc: '19:00', kha_dung: true },
+  { khung_gio_id: 6, ca_chup: 'Ca 6 (Tối muộn)', gio_bat_dau: '19:30', gio_ket_thuc: '21:00', kha_dung: true },
+];
+
+function toTomorrowIso() {
+  const d = new Date();
+  d.setDate(d.getDate() + 1);
+  const year = d.getFullYear();
+  const month = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
+}
+
+function formatVnd(amount) {
+  return `${new Intl.NumberFormat('vi-VN').format(Number(amount || 0))} đ`;
+}
+
+function getBookingLifecycleIndex(status) {
+  switch (status) {
+    case 'cho_thanh_toan_coc':
+      return 0; // awaiting deposit
+    case 'da_coc':
+    case 'da_phan_cong':
+    case 'dang_chup':
+      return 1; // deposit done / shooting
+    case 'hoan_thanh':
+    case 'da_hoan_thanh':
+    case 'da_chup':
+    case 'cho_chon_anh':
+    case 'da_chot_anh':
+    case 'dang_chinh_sua':
+      return 3; // all 3 stages done
+    default:
+      return -1; // cancelled
+  }
+}
+
+export default function MyBookingsView({ setActiveView }) {
+  const { user, isAdmin, openAuthModal } = useAuth();
   const { showToast } = useToast();
 
   const [activeTab, setActiveTab] = useState('bookings'); // 'bookings' | 'vouchers'
+  const [statusFilter, setStatusFilter] = useState('all'); // 'all' | 'pending_deposit' | 'upcoming' | 'post_prod' | 'cancelled'
   const [bookings, setBookings] = useState([]);
   const [vouchers, setVouchers] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const [loadedUserId, setLoadedUserId] = useState(null);
+  const [refreshing, setRefreshing] = useState(false);
+  const [tomorrowIso] = useState(toTomorrowIso);
 
-  // Reschedule Modal
+  // Reschedule Modal & Live Slot Check
   const [rescheduleModal, setRescheduleModal] = useState({
     open: false,
     booking: null,
     newDate: '',
     newSlotId: '',
+    submitting: false,
   });
+  const [rescheduleSlots, setRescheduleSlots] = useState(DEFAULT_STUDIO_SLOTS);
+  const [loadingRescheduleSlots, setLoadingRescheduleSlots] = useState(false);
 
   // Cancel Modal
   const [cancelModal, setCancelModal] = useState({
     open: false,
     booking: null,
     phuongAn: 'voucher_100', // 'voucher_100' | 'hoan_tien_50'
+    submitting: false,
   });
 
-  // Pay Deposit Modal (Tiếp tục thanh toán cọc cho đơn đang chờ)
+  // Pay Deposit Modal (VNPay only)
   const [payModal, setPayModal] = useState({
     open: false,
     booking: null,
     loading: false,
   });
 
-  // Sao chép nội dung vào Clipboard
   const copyToClipboard = (text, label) => {
     if (!text) return;
     navigator.clipboard.writeText(text);
     showToast(`Đã sao chép ${label}!`, 'info');
   };
 
-  // Xác nhận chuyển khoản cọc 30% trực tiếp từ trang Lịch Hẹn
-  const handleConfirmPayDeposit = async () => {
-    if (!payModal.booking) return;
-    setPayModal((prev) => ({ ...prev, loading: true }));
+  // Fetch customer bookings and deposit vouchers
+  const fetchAccountData = useCallback(async (activeUserId) => {
+    const [bookingsRes, vouchersRes] = await Promise.all([
+      bookingApi.getMyBookings(),
+      bookingApi.getMyVouchers(),
+    ]);
+    return {
+      userId: activeUserId,
+      bookings:
+        bookingsRes.success && Array.isArray(bookingsRes.data) ? bookingsRes.data : [],
+      vouchers:
+        vouchersRes.success && Array.isArray(vouchersRes.data) ? vouchersRes.data : [],
+    };
+  }, []);
+
+  const reloadData = async () => {
+    if (!user?.id) return;
+    setRefreshing(true);
     try {
-      const res = await bookingApi.payDeposit(payModal.booking.id, {
-        hinh_thuc: 'chuyen_khoan',
-        ma_giao_dich: `TXN_${Date.now()}`,
-      });
-
-      if (res.success) {
-        showToast('Xác nhận đặt cọc 30% thành công! Chúc bạn có buổi chụp ảnh tuyệt vời.', 'success');
-        setPayModal({ open: false, booking: null, loading: false });
-        loadData();
-      }
-    } catch (err) {
-      showToast(err.message || 'Lỗi xác nhận thanh toán cọc', 'error');
-      setPayModal((prev) => ({ ...prev, loading: false }));
-    }
-  };
-
-  const loadData = async () => {
-    if (!user) {
-      setLoading(false);
-      return;
-    }
-    setLoading(true);
-    try {
-      const [bookingsRes, vouchersRes] = await Promise.all([
-        bookingApi.getMyBookings(),
-        bookingApi.getMyVouchers(),
-      ]);
-
-      if (bookingsRes.success && bookingsRes.data) {
-        setBookings(Array.isArray(bookingsRes.data) ? bookingsRes.data : []);
-      }
-      if (vouchersRes.success && vouchersRes.data) {
-        setVouchers(Array.isArray(vouchersRes.data) ? vouchersRes.data : []);
-      }
+      const result = await fetchAccountData(user.id);
+      setBookings(result.bookings);
+      setVouchers(result.vouchers);
+      setLoadedUserId(result.userId);
     } catch (err) {
       console.error('Lỗi tải đơn của tôi:', err);
     } finally {
-      setLoading(false);
+      setRefreshing(false);
     }
   };
 
   useEffect(() => {
-    loadData();
-  }, [user]);
+    if (!user?.id || isAdmin) return undefined;
+    let cancelled = false;
 
-  // Handle Reschedule
+    fetchAccountData(user.id)
+      .then((result) => {
+        if (cancelled) return;
+        setBookings(result.bookings);
+        setVouchers(result.vouchers);
+        setLoadedUserId(result.userId);
+      })
+      .catch((err) => {
+        console.error('Lỗi tải đơn của tôi:', err);
+        if (!cancelled) setLoadedUserId(user.id);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [user?.id, fetchAccountData]);
+
+  // Close active modal on Escape key
+  useEffect(() => {
+    const anyModalOpen = rescheduleModal.open || cancelModal.open || payModal.open;
+    if (!anyModalOpen) return undefined;
+
+    const handleKeyDown = (e) => {
+      if (e.key === 'Escape') {
+        if (rescheduleModal.open && !rescheduleModal.submitting) {
+          setRescheduleModal({ open: false, booking: null, newDate: '', newSlotId: '', submitting: false });
+        }
+        if (cancelModal.open && !cancelModal.submitting) {
+          setCancelModal({ open: false, booking: null, phuongAn: 'voucher_100', submitting: false });
+        }
+        if (payModal.open && !payModal.loading) {
+          setPayModal({ open: false, booking: null, loading: false });
+        }
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [rescheduleModal.open, rescheduleModal.submitting, cancelModal.open, cancelModal.submitting, payModal.open, payModal.loading]);
+
+  // Real-time availability lookup inside Reschedule Modal
+  useEffect(() => {
+    async function loadSlotsForReschedule() {
+      if (!rescheduleModal.open || !rescheduleModal.newDate) return;
+      const conceptId = rescheduleModal.booking?.concept_id || rescheduleModal.booking?.concept?.id;
+      if (!conceptId) {
+        setRescheduleSlots(DEFAULT_STUDIO_SLOTS);
+        return;
+      }
+
+      setLoadingRescheduleSlots(true);
+      try {
+        const res = await bookingApi.checkAvailability(rescheduleModal.newDate, conceptId);
+        const slots = res?.data?.slots || (Array.isArray(res?.data) ? res.data : []);
+        if (res?.success && slots.length > 0) {
+          setRescheduleSlots(slots);
+        } else {
+          setRescheduleSlots(DEFAULT_STUDIO_SLOTS);
+        }
+      } catch {
+        setRescheduleSlots(DEFAULT_STUDIO_SLOTS);
+      } finally {
+        setLoadingRescheduleSlots(false);
+      }
+    }
+
+    loadSlotsForReschedule();
+  }, [rescheduleModal.open, rescheduleModal.newDate, rescheduleModal.booking]);
+
+  // Pay 30% deposit via VNPay gateway
+  const handlePayWithVNPay = async () => {
+    if (!payModal.booking) return;
+    setPayModal((prev) => ({ ...prev, loading: true }));
+    try {
+      const res = await paymentApi.createVNPayUrl(payModal.booking.id);
+      if (res.success && res.data?.payment_url) {
+        window.location.href = res.data.payment_url;
+      } else {
+        showToast('Không thể khởi tạo đường dẫn thanh toán VNPay', 'error');
+        setPayModal((prev) => ({ ...prev, loading: false }));
+      }
+    } catch (err) {
+      showToast(err.message || 'Lỗi khởi tạo thanh toán VNPay', 'error');
+      setPayModal((prev) => ({ ...prev, loading: false }));
+    }
+  };
+
+  // Submit Reschedule
   const handleRescheduleSubmit = async (e) => {
     e.preventDefault();
     if (!rescheduleModal.newDate || !rescheduleModal.newSlotId) {
@@ -114,6 +236,7 @@ export default function MyBookingsView({ setActiveView, onOpenAlbum }) {
       return;
     }
 
+    setRescheduleModal((prev) => ({ ...prev, submitting: true }));
     try {
       const res = await bookingApi.reschedule(rescheduleModal.booking.id, {
         ngay_chup: rescheduleModal.newDate,
@@ -122,17 +245,19 @@ export default function MyBookingsView({ setActiveView, onOpenAlbum }) {
 
       if (res.success) {
         showToast('Đổi lịch chụp thành công!', 'success');
-        setRescheduleModal({ open: false, booking: null, newDate: '', newSlotId: '' });
-        loadData();
+        setRescheduleModal({ open: false, booking: null, newDate: '', newSlotId: '', submitting: false });
+        reloadData();
       }
     } catch (err) {
       showToast(err.message || 'Không thể đổi lịch chụp', 'error');
+      setRescheduleModal((prev) => ({ ...prev, submitting: false }));
     }
   };
 
-  // Handle Cancel
+  // Submit Cancel
   const handleCancelSubmit = async (e) => {
     e.preventDefault();
+    setCancelModal((prev) => ({ ...prev, submitting: true }));
     try {
       const res = await bookingApi.cancelBooking(cancelModal.booking.id, {
         phuong_an: cancelModal.phuongAn,
@@ -140,22 +265,23 @@ export default function MyBookingsView({ setActiveView, onOpenAlbum }) {
 
       if (res.success) {
         showToast('Đã hủy đơn đặt lịch theo yêu cầu', 'success');
-        setCancelModal({ open: false, booking: null, phuongAn: 'voucher_100' });
-        loadData();
+        setCancelModal({ open: false, booking: null, phuongAn: 'voucher_100', submitting: false });
+        reloadData();
       }
     } catch (err) {
       showToast(err.message || 'Không thể hủy đơn', 'error');
+      setCancelModal((prev) => ({ ...prev, submitting: false }));
     }
   };
 
   if (!user) {
     return (
-      <div className="container section-padding text-center">
+      <div className="container bf-page">
         <div className="empty-state-box">
-          <Calendar size={48} color="var(--gold-primary)" />
-          <h2 className="font-serif">Bạn Chưa Đăng Nhập</h2>
-          <p>Vui lòng đăng nhập để xem danh sách lịch hẹn và kho voucher của bạn.</p>
-          <button className="btn-primary" onClick={() => openAuthModal('login')}>
+          <Calendar size={44} strokeWidth={1.5} color="var(--brand-primary)" aria-hidden="true" />
+          <h1 className="font-serif" style={{ fontSize: '1.65rem' }}>Tài Khoản & Lịch Hẹn Studio</h1>
+          <p>Vui lòng đăng nhập để theo dõi lịch chụp, đổi ca chụp hoặc sử dụng mã voucher bảo lưu cọc.</p>
+          <button type="button" className="btn-primary" onClick={() => openAuthModal('login')}>
             Đăng Nhập Ngay
           </button>
         </div>
@@ -163,253 +289,539 @@ export default function MyBookingsView({ setActiveView, onOpenAlbum }) {
     );
   }
 
-  const getStatusBadge = (status) => {
-    const map = {
-      cho_thanh_toan_coc: { label: 'Chờ Đặt Cọc', class: 'badge-rose' },
-      da_coc: { label: 'Đã Cọc (Chờ Xếp Thợ)', class: 'badge-sky' },
-      da_phan_cong: { label: 'Đã Phân Công Thợ', class: 'badge-emerald' },
-      da_chup: { label: 'Đã Chụp (Đang Duyệt Ảnh)', class: 'badge-gold' },
-      da_chot_anh: { label: 'Đang Photoshop Hậu Kỳ', class: 'badge-sky' },
-      da_hoan_thanh: { label: 'Hoàn Thành', class: 'badge-emerald' },
-      da_huy_hoan_coc: { label: 'Đã Hủy (Đã Bảo Lưu/Hoàn)', class: 'badge-rose' },
-      da_huy_mat_coc: { label: 'Đã Hủy (Mất Cọc)', class: 'badge-rose' },
-    };
-    const s = map[status] || { label: status, class: 'badge-gold' };
-    return <span className={`badge ${s.class}`}>{s.label}</span>;
-  };
-
-  return (
-    <div className="container section-padding">
-      <div className="section-header text-center">
-        <div className="badge badge-gold">Quản Lý Lịch Hẹn</div>
-        <h1 className="section-title font-serif">Lịch Hẹn & Voucher Của Tôi</h1>
-        <p className="section-subtitle">
-          Theo dõi trạng thái đơn đặt lịch, đổi ngày chụp hoặc sử dụng mã voucher bảo lưu cọc
-        </p>
-
-        {/* Tab switcher */}
-        <div className="tabs-header-center">
-          <button
-            className={`tab-btn-pill ${activeTab === 'bookings' ? 'active' : ''}`}
-            onClick={() => setActiveTab('bookings')}
-          >
-            Lịch Đặt Chụp ({bookings.length})
-          </button>
-          <button
-            className={`tab-btn-pill ${activeTab === 'vouchers' ? 'active' : ''}`}
-            onClick={() => setActiveTab('vouchers')}
-          >
-            Kho Voucher Cọc ({vouchers.length})
+  if (isAdmin) {
+    return (
+      <div className="container bf-page">
+        <div className="empty-state-box">
+          <ShieldCheck size={44} strokeWidth={1.5} color="var(--brand-primary)" aria-hidden="true" />
+          <h1 className="font-serif" style={{ fontSize: '1.65rem' }}>Khu Vực Dành Riêng Cho Khách Hàng</h1>
+          <p>
+            Tài khoản Quản trị viên quản lý toàn bộ đơn đặt lịch và kho voucher trong trang Quản Trị Studio.
+          </p>
+          <button type="button" className="btn-primary" onClick={() => setActiveView('admin')}>
+            Vào Trang Quản Trị Studio
           </button>
         </div>
       </div>
+    );
+  }
 
+  const renderStatusBadge = (status) => {
+    const map = {
+      cho_thanh_toan_coc: { label: 'Chờ đặt cọc 30%', className: 'badge-rose', Icon: Clock },
+      da_coc: { label: 'Đã cọc · Chờ xếp thợ', className: 'badge-sky', Icon: CheckCircle2 },
+      da_phan_cong: { label: 'Đã xếp nhiếp ảnh gia', className: 'badge-emerald', Icon: Camera },
+      dang_chup: { label: 'Đang chụp tại studio', className: 'badge-gold', Icon: Camera },
+      da_chup: { label: 'Đã hoàn tất buổi chụp', className: 'badge-emerald', Icon: CheckCircle2 },
+      cho_chon_anh: { label: 'Đã hoàn tất buổi chụp', className: 'badge-emerald', Icon: CheckCircle2 },
+      da_chot_anh: { label: 'Đang xử lý ảnh', className: 'badge-sky', Icon: Sparkles },
+      dang_chinh_sua: { label: 'Đang xử lý ảnh', className: 'badge-sky', Icon: Sparkles },
+      hoan_thanh: { label: 'Hoàn thành', className: 'badge-emerald', Icon: CheckCircle2 },
+      da_hoan_thanh: { label: 'Hoàn thành', className: 'badge-emerald', Icon: CheckCircle2 },
+      da_huy_hoan_coc: { label: 'Đã hủy · Bảo lưu/Hoàn', className: 'badge-neutral', Icon: XCircle },
+      da_huy_mat_coc: { label: 'Đã hủy · Quá hạn cọc', className: 'badge-rose', Icon: XCircle },
+    };
+    const meta = map[status] || { label: status, className: 'badge-gold', Icon: Clock };
+    const StatusIcon = meta.Icon;
+
+    return (
+      <span className={`badge ${meta.className}`}>
+        <StatusIcon size={12} strokeWidth={2} aria-hidden="true" />
+        {meta.label}
+      </span>
+    );
+  };
+
+  const pendingDepositCount = bookings.filter((b) => b.trang_thai_don === 'cho_thanh_toan_coc').length;
+  const upcomingCount = bookings.filter((b) =>
+    ['da_coc', 'da_phan_cong', 'dang_chup'].includes(b.trang_thai_don)
+  ).length;
+  const completedCount = bookings.filter((b) =>
+    ['hoan_thanh', 'da_hoan_thanh', 'da_chup', 'cho_chon_anh', 'da_chot_anh', 'dang_chinh_sua'].includes(
+      b.trang_thai_don
+    )
+  ).length;
+  const cancelledCount = bookings.filter((b) =>
+    ['da_huy_hoan_coc', 'da_huy_mat_coc'].includes(b.trang_thai_don)
+  ).length;
+  const activeVouchersCount = vouchers.filter((v) => Boolean(v.trang_thai)).length;
+
+  const filteredBookings = bookings.filter((b) => {
+    if (statusFilter === 'pending_deposit') return b.trang_thai_don === 'cho_thanh_toan_coc';
+    if (statusFilter === 'upcoming') {
+      return ['da_coc', 'da_phan_cong', 'dang_chup'].includes(b.trang_thai_don);
+    }
+    if (statusFilter === 'completed') {
+      return ['hoan_thanh', 'da_hoan_thanh', 'da_chup', 'cho_chon_anh', 'da_chot_anh', 'dang_chinh_sua'].includes(
+        b.trang_thai_don
+      );
+    }
+    if (statusFilter === 'cancelled') {
+      return ['da_huy_hoan_coc', 'da_huy_mat_coc'].includes(b.trang_thai_don);
+    }
+    return true;
+  });
+
+  const lifecycleStages = ['1. Đặt cọc', '2. Lịch chụp', '3. Hoàn thành'];
+  const loading = refreshing || loadedUserId !== user.id;
+
+  return (
+    <div className="container bf-page">
+      {/* EDITORIAL ACCOUNT HEADER */}
+      <header className="bf-header bf-header-split">
+        <div className="bf-header-copy">
+          <div className="studio-eyebrow">
+            <Calendar size={14} strokeWidth={1.75} aria-hidden="true" />
+            Sổ Lịch Hẹn Khách Hàng · {user.ho_ten}
+          </div>
+          <h1 className="bf-title">Lịch Chụp & Kho Voucher Của Tôi</h1>
+          <p className="bf-subtitle">
+            Quản lý các buổi chụp đã đặt, hoàn tất thanh toán cọc VNPay, chủ động đổi ca chụp trước
+            24 giờ hoặc tra cứu mã voucher bảo lưu.
+          </p>
+        </div>
+
+        <div className="bf-stat-strip" aria-label="Thống kê tài khoản">
+          <div className="bf-stat-box">
+            <span className="bf-stat-label">Tổng lịch hẹn</span>
+            <span className="bf-stat-value">{bookings.length}</span>
+          </div>
+          <div className="bf-stat-box">
+            <span className="bf-stat-label">Sắp diễn ra</span>
+            <span className="bf-stat-value bf-stat-value--brand">{upcomingCount}</span>
+          </div>
+          <div className="bf-stat-box">
+            <span className="bf-stat-label">Voucher khả dụng</span>
+            <span className="bf-stat-value">{activeVouchersCount}</span>
+          </div>
+        </div>
+      </header>
+
+      {/* TAB BAR + NEW BOOKING SHORTCUT */}
+      <div
+        style={{
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          gap: 'var(--space-4)',
+          flexWrap: 'wrap',
+          marginBottom: 'var(--space-5)',
+        }}
+      >
+        <div className="bf-tablist" role="tablist" aria-label="Chuyển đổi danh mục quản lý" style={{ marginBottom: 0 }}>
+          <button
+            type="button"
+            role="tab"
+            id="bf-tab-bookings"
+            aria-selected={activeTab === 'bookings'}
+            aria-controls="bf-panel-bookings"
+            className={`bf-tab ${activeTab === 'bookings' ? 'is-active' : ''}`}
+            onClick={() => setActiveTab('bookings')}
+          >
+            <Calendar size={16} strokeWidth={1.75} aria-hidden="true" />
+            Lịch Đặt Chụp ({bookings.length})
+          </button>
+          <button
+            type="button"
+            role="tab"
+            id="bf-tab-vouchers"
+            aria-selected={activeTab === 'vouchers'}
+            aria-controls="bf-panel-vouchers"
+            className={`bf-tab ${activeTab === 'vouchers' ? 'is-active' : ''}`}
+            onClick={() => setActiveTab('vouchers')}
+          >
+            <Tag size={16} strokeWidth={1.75} aria-hidden="true" />
+            Kho Voucher Cọc ({vouchers.length})
+          </button>
+        </div>
+
+        <button
+          type="button"
+          className="btn-primary btn-sm"
+          style={{ minHeight: '44px' }}
+          onClick={() => setActiveView('booking')}
+        >
+          <Plus size={16} strokeWidth={2} aria-hidden="true" />
+          Đặt Buổi Chụp Mới
+        </button>
+      </div>
+
+      {/* CONTENT AREA */}
       {loading ? (
-        <div className="loading-state">
-          <div className="spinner-inline"></div>
-          <p>Đang tải dữ liệu...</p>
+        <div className="bf-loading-state" role="status" aria-live="polite">
+          <div className="bf-spinner" aria-hidden="true" />
+          <p>Đang đồng bộ lịch hẹn và kho voucher...</p>
         </div>
       ) : activeTab === 'bookings' ? (
-        /* BOOKINGS LIST */
-        bookings.length === 0 ? (
-          <div className="empty-state-box">
-            <Calendar size={48} color="var(--gold-primary)" />
-            <h3 className="font-serif">Chưa Có Đơn Đặt Lịch Nào</h3>
-            <p>Bạn chưa có lịch hẹn chụp nào tại Bơ Photo Studio.</p>
-            <button className="btn-primary" onClick={() => setActiveView('booking')}>
-              Đặt Lịch Chụp Ngay
-            </button>
-          </div>
-        ) : (
-          <div className="my-bookings-grid">
-            {bookings.map((booking) => (
-              <div key={booking.id} className="booking-card-item">
-                <div className="booking-card-header">
-                  <div>
-                    <div className="booking-code">MÃ ĐƠN: #{booking.ma_don}</div>
-                    <div className="booking-date-sub">
-                      Ngày tạo: {new Date(booking.created_at || Date.now()).toLocaleDateString('vi-VN')}
-                    </div>
-                  </div>
-                  <div>{getStatusBadge(booking.trang_thai_don)}</div>
-                </div>
-
-                <div className="booking-card-body">
-                  <div className="booking-detail-row">
-                    <span className="label">Concept:</span>
-                    <strong className="val">{booking.concept?.ten_concept || 'Concept Studio'}</strong>
-                  </div>
-                  <div className="booking-detail-row">
-                    <span className="label">Gói chụp:</span>
-                    <span className="val">{booking.goi_dich_vu?.ten_goi || 'Gói Chụp'}</span>
-                  </div>
-                  <div className="booking-detail-row">
-                    <span className="label">Thời gian chụp:</span>
-                    <span className="val text-gold font-bold">
-                      {booking.ngay_chup} • {booking.khung_gio?.ca_chup} ({booking.khung_gio?.gio_bat_dau.slice(0, 5)} - {booking.khung_gio?.gio_ket_thuc.slice(0, 5)})
-                    </span>
-                  </div>
-                  {booking.tho_chup && (
-                    <div className="booking-detail-row">
-                      <span className="label">Nhiếp ảnh gia:</span>
-                      <span className="val">📸 {booking.tho_chup.ho_ten}</span>
-                    </div>
-                  )}
-
-                  <div className="booking-price-badge-row">
-                    <div>
-                      <div className="price-label">Tổng tiền:</div>
-                      <div className="price-val">
-                        {new Intl.NumberFormat('vi-VN').format(booking.tong_tien)} đ
-                      </div>
-                    </div>
-                    <div>
-                      <div className="price-label">Tiền cọc:</div>
-                      <div className="price-val text-gold">
-                        {new Intl.NumberFormat('vi-VN').format(booking.tien_coc)} đ
-                      </div>
-                    </div>
-                    <div>
-                      <div className="price-label">Còn lại:</div>
-                      <div className="price-val">
-                        {new Intl.NumberFormat('vi-VN').format(booking.tien_con_lai)} đ
-                      </div>
-                    </div>
-                  </div>
-                </div>
-
-                <div className="booking-card-footer">
-                  {/* Photo Proofing shortcut */}
-                  {['da_chup', 'da_chot_anh', 'da_hoan_thanh'].includes(booking.trang_thai_don) && (
-                    <button
-                      className="btn-outline-gold btn-sm"
-                      onClick={() => {
-                        if (onOpenAlbum) onOpenAlbum(booking.id);
-                        setActiveView('albums');
-                      }}
-                    >
-                      <Image size={14} /> Duyệt & Chọn Ảnh
-                    </button>
-                  )}
-
-                  {/* Nút Tiếp Tục Đặt Cọc khi đơn đang ở trạng thái 'cho_thanh_toan_coc' */}
-                  {booking.trang_thai_don === 'cho_thanh_toan_coc' && (
-                    <button
-                      className="btn-primary btn-sm"
-                      onClick={() =>
-                        setPayModal({
-                          open: true,
-                          booking,
-                          loading: false,
-                        })
-                      }
-                    >
-                      <CreditCard size={14} /> Tiếp Tục Đặt Cọc
-                    </button>
-                  )}
-
-                  {/* Reschedule button (if allowed) */}
-                  {['da_coc', 'da_phan_cong'].includes(booking.trang_thai_don) && (
-                    <button
-                      className="btn-secondary btn-sm"
-                      onClick={() =>
-                        setRescheduleModal({
-                          open: true,
-                          booking,
-                          newDate: booking.ngay_chup,
-                          newSlotId: '',
-                        })
-                      }
-                    >
-                      <RefreshCw size={14} /> Đổi Lịch (24h)
-                    </button>
-                  )}
-
-                  {/* Cancel button */}
-                  {['cho_thanh_toan_coc', 'da_coc', 'da_phan_cong'].includes(booking.trang_thai_don) && (
-                    <button
-                      className="btn-danger btn-sm"
-                      onClick={() =>
-                        setCancelModal({
-                          open: true,
-                          booking,
-                          phuongAn: 'voucher_100',
-                        })
-                      }
-                    >
-                      <XCircle size={14} /> Hủy Lịch
-                    </button>
-                  )}
-                </div>
+        <div id="bf-panel-bookings" role="tabpanel" aria-labelledby="bf-tab-bookings">
+          {bookings.length === 0 ? (
+            <div className="empty-state-box">
+              <Calendar size={44} strokeWidth={1.5} color="var(--brand-primary)" aria-hidden="true" />
+              <h2 className="font-serif">Chưa Có Lịch Hẹn Chụp Ảnh</h2>
+              <p>Bạn chưa khởi tạo buổi chụp nào tại Bơ Photo Studio. Hãy khám phá các concept mới nhất cho mùa này.</p>
+              <button type="button" className="btn-primary" onClick={() => setActiveView('booking')}>
+                Đặt Lịch Chụp Ngay
+              </button>
+            </div>
+          ) : (
+            <>
+              {/* STATUS FILTER CHIPS */}
+              <div className="bf-chip-row" role="group" aria-label="Lọc đơn đặt lịch theo trạng thái">
+                {[
+                  { key: 'all', label: 'Tất cả', count: bookings.length },
+                  { key: 'pending_deposit', label: 'Chờ đặt cọc', count: pendingDepositCount },
+                  { key: 'upcoming', label: 'Sắp chụp', count: upcomingCount },
+                  { key: 'completed', label: 'Hoàn thành', count: completedCount },
+                  { key: 'cancelled', label: 'Đã hủy', count: cancelledCount },
+                ].map((chip) => (
+                  <button
+                    key={chip.key}
+                    type="button"
+                    className={`bf-chip ${statusFilter === chip.key ? 'is-active' : ''}`}
+                    aria-pressed={statusFilter === chip.key}
+                    onClick={() => setStatusFilter(chip.key)}
+                  >
+                    {chip.label}
+                    <span className="bf-chip-count">{chip.count}</span>
+                  </button>
+                ))}
               </div>
-            ))}
-          </div>
-        )
+
+              {filteredBookings.length === 0 ? (
+                <div className="empty-state-box">
+                  <AlertCircle size={38} strokeWidth={1.5} color="var(--text-tertiary)" aria-hidden="true" />
+                  <h2 className="font-serif">Không Có Đơn Trong Nhóm Này</h2>
+                  <p>Hiện không có đơn đặt lịch nào khớp với bộ lọc bạn đang chọn.</p>
+                  <button
+                    type="button"
+                    className="btn-secondary"
+                    onClick={() => setStatusFilter('all')}
+                  >
+                    Xem Tất Cả Lịch Hẹn
+                  </button>
+                </div>
+              ) : (
+                <div className="bf-bookings-grid">
+                  {filteredBookings.map((booking) => {
+                    const stageIndex = getBookingLifecycleIndex(booking.trang_thai_don);
+
+                    return (
+                      <article key={booking.id} className="bf-booking-card">
+                        <div className="bf-booking-top">
+                          <div>
+                            <div className="bf-booking-code-wrap">
+                              <span className="bf-booking-code">#{booking.ma_don}</span>
+                              <button
+                                type="button"
+                                className="bf-copy-btn"
+                                onClick={() => copyToClipboard(booking.ma_don, 'Mã đơn')}
+                                aria-label={`Sao chép mã đơn ${booking.ma_don}`}
+                              >
+                                <Copy size={14} strokeWidth={1.75} aria-hidden="true" />
+                              </button>
+                            </div>
+                            <div className="bf-booking-created">
+                              Tạo ngày:{' '}
+                              {booking.created_at
+                                ? new Date(booking.created_at).toLocaleDateString('vi-VN')
+                                : 'Mới tạo'}
+                            </div>
+                          </div>
+                          <div>{renderStatusBadge(booking.trang_thai_don)}</div>
+                        </div>
+
+                        {/* 4-Stage Progress Track for active/completed bookings */}
+                        {stageIndex >= 0 && (
+                          <div className="bf-lifecycle" aria-label="Tiến độ xử lý buổi chụp">
+                            {lifecycleStages.map((stageLabel, idx) => {
+                              const isDone = stageIndex > idx;
+                              const isCurrent = stageIndex === idx;
+                              return (
+                                <div
+                                  key={stageLabel}
+                                  className={`bf-lifecycle-stage ${
+                                    isDone ? 'is-done' : isCurrent ? 'is-current' : ''
+                                  }`}
+                                >
+                                  <span className="bf-lifecycle-bar" aria-hidden="true" />
+                                  <span className="bf-lifecycle-label">{stageLabel}</span>
+                                </div>
+                              );
+                            })}
+                          </div>
+                        )}
+
+                        <div className="bf-booking-specs">
+                          <div className="bf-spec-row">
+                            <span className="bf-spec-label">
+                              <Sparkles size={14} strokeWidth={1.75} aria-hidden="true" />
+                              Concept
+                            </span>
+                            <strong className="bf-spec-val">
+                              {booking.concept?.ten_concept || 'Concept Studio'}
+                            </strong>
+                          </div>
+
+                          <div className="bf-spec-row">
+                            <span className="bf-spec-label">
+                              <Layers size={14} strokeWidth={1.75} aria-hidden="true" />
+                              Gói dịch vụ
+                            </span>
+                            <span className="bf-spec-val">
+                              {booking.goi_dich_vu?.ten_goi || 'Gói Chụp Studio'}
+                            </span>
+                          </div>
+
+                          <div className="bf-spec-row">
+                            <span className="bf-spec-label">
+                              <Clock size={14} strokeWidth={1.75} aria-hidden="true" />
+                              Lịch hẹn
+                            </span>
+                            <span className="bf-spec-val bf-spec-val--accent">
+                              {booking.ngay_chup} · {booking.khung_gio?.ca_chup} (
+                              {booking.khung_gio?.gio_bat_dau?.slice(0, 5)} –{' '}
+                              {booking.khung_gio?.gio_ket_thuc?.slice(0, 5)})
+                            </span>
+                          </div>
+
+                          {booking.tho_chup && (
+                            <div className="bf-spec-row">
+                              <span className="bf-spec-label">
+                                <Camera size={14} strokeWidth={1.75} aria-hidden="true" />
+                                Nhiếp ảnh gia
+                              </span>
+                              <span className="bf-spec-val">{booking.tho_chup.ho_ten}</span>
+                            </div>
+                          )}
+                        </div>
+
+                        <div className="bf-finance-band">
+                          <div className="bf-finance-col">
+                            <span className="bf-finance-label">Tổng chi phí</span>
+                            <span className="bf-finance-val">{formatVnd(booking.tong_tien)}</span>
+                          </div>
+                          <div className="bf-finance-col">
+                            <span className="bf-finance-label">Tiền cọc (30%)</span>
+                            <span className="bf-finance-val bf-finance-val--brand">
+                              {formatVnd(booking.tien_coc)}
+                            </span>
+                          </div>
+                          <div className="bf-finance-col">
+                            <span className="bf-finance-label">Còn lại (70%)</span>
+                            <span className="bf-finance-val">
+                              {formatVnd(booking.tien_con_lai)}
+                            </span>
+                          </div>
+                        </div>
+
+                        <div className="bf-booking-actions">
+                          {booking.trang_thai_don === 'cho_thanh_toan_coc' && (
+                            <button
+                              type="button"
+                              className="btn-primary btn-sm"
+                              onClick={() =>
+                                setPayModal({
+                                  open: true,
+                                  booking,
+                                  loading: false,
+                                })
+                              }
+                            >
+                              <CreditCard size={15} strokeWidth={1.75} aria-hidden="true" />
+                              Tiếp Tục Đặt Cọc
+                            </button>
+                          )}
+
+                          {['da_coc', 'da_phan_cong'].includes(booking.trang_thai_don) && (
+                            <button
+                              type="button"
+                              className="btn-secondary btn-sm"
+                              onClick={() =>
+                                setRescheduleModal({
+                                  open: true,
+                                  booking,
+                                  newDate: booking.ngay_chup >= tomorrowIso ? booking.ngay_chup : tomorrowIso,
+                                  newSlotId: '',
+                                  submitting: false,
+                                })
+                              }
+                            >
+                              <RefreshCw size={15} strokeWidth={1.75} aria-hidden="true" />
+                              Đổi Lịch (24h)
+                            </button>
+                          )}
+
+                          {['cho_thanh_toan_coc', 'da_coc', 'da_phan_cong'].includes(
+                            booking.trang_thai_don
+                          ) && (
+                            <button
+                              type="button"
+                              className="btn-danger btn-sm"
+                              onClick={() =>
+                                setCancelModal({
+                                  open: true,
+                                  booking,
+                                  phuongAn: 'voucher_100',
+                                  submitting: false,
+                                })
+                              }
+                            >
+                              <XCircle size={15} strokeWidth={1.75} aria-hidden="true" />
+                              Hủy Lịch
+                            </button>
+                          )}
+                        </div>
+                      </article>
+                    );
+                  })}
+                </div>
+              )}
+            </>
+          )}
+        </div>
       ) : (
-        /* VOUCHERS LIST */
-        vouchers.length === 0 ? (
-          <div className="empty-state-box">
-            <Tag size={48} color="var(--gold-primary)" />
-            <h3 className="font-serif">Chưa Có Voucher Nào</h3>
-            <p>Khi hủy lịch trước 48h, bạn sẽ nhận được mã voucher bảo lưu 100% tiền cọc tại đây.</p>
-          </div>
-        ) : (
-          <div className="vouchers-grid">
-            {vouchers.map((v) => (
-              <div key={v.id} className="voucher-card">
-                <div className="voucher-left">
-                  <Tag size={24} color="var(--gold-primary)" />
-                </div>
-                <div className="voucher-right">
-                  <div className="voucher-code-row">
-                    <span className="voucher-code">{v.ma_voucher}</span>
-                    <span className={`badge ${v.trang_thai ? 'badge-emerald' : 'badge-rose'}`}>
-                      {v.trang_thai ? 'Khả Dụng' : 'Đã Sử Dụng'}
-                    </span>
-                  </div>
-                  <div className="voucher-amount">
-                    Giảm: {new Intl.NumberFormat('vi-VN').format(v.gia_tri_giam)} VNĐ
-                  </div>
-                  <div className="voucher-desc">{v.mo_ta}</div>
-                  <div className="voucher-expiry">
-                    Hạn dùng: {new Date(v.ngay_het_han).toLocaleDateString('vi-VN')}
-                  </div>
-                </div>
-              </div>
-            ))}
-          </div>
-        )
+        /* VOUCHER WALLET TAB */
+        <div id="bf-panel-vouchers" role="tabpanel" aria-labelledby="bf-tab-vouchers">
+          {vouchers.length === 0 ? (
+            <div className="empty-state-box">
+              <Tag size={44} strokeWidth={1.5} color="var(--brand-primary)" aria-hidden="true" />
+              <h2 className="font-serif">Kho Voucher Đang Trống</h2>
+              <p>
+                Khi bạn chủ động hủy lịch chụp trước 48 giờ và chọn phương án bảo lưu, mã voucher
+                100% tiền cọc (hiệu lực 6 tháng) sẽ được lưu trữ tự động tại đây.
+              </p>
+            </div>
+          ) : (
+            <div className="bf-vouchers-grid">
+              {vouchers.map((v) => {
+                const isActive = Boolean(v.trang_thai);
+                return (
+                  <article
+                    key={v.id}
+                    className={`bf-voucher-ticket ${!isActive ? 'is-used' : ''}`}
+                  >
+                    <div className="bf-voucher-stub" aria-hidden="true">
+                      <Tag size={22} strokeWidth={1.75} />
+                      <span className="bf-voucher-stub-text">VOUCHER</span>
+                    </div>
+
+                    <div className="bf-voucher-body">
+                      <div className="bf-voucher-head">
+                        <span className="bf-voucher-code">{v.ma_voucher}</span>
+                        <span className={`badge ${isActive ? 'badge-emerald' : 'badge-neutral'}`}>
+                          {isActive ? 'Khả dụng' : 'Đã sử dụng'}
+                        </span>
+                      </div>
+
+                      <div className="bf-voucher-value">
+                        Giảm {new Intl.NumberFormat('vi-VN').format(v.gia_tri_giam)} VNĐ
+                      </div>
+
+                      {v.mo_ta && <p className="bf-voucher-desc">{v.mo_ta}</p>}
+
+                      <div className="bf-voucher-foot">
+                        <span className="bf-voucher-expiry">
+                          Hạn dùng: {new Date(v.ngay_het_han).toLocaleDateString('vi-VN')}
+                        </span>
+
+                        {isActive && (
+                          <div style={{ display: 'flex', gap: 'var(--space-2)' }}>
+                            <button
+                              type="button"
+                              className="btn-secondary btn-sm"
+                              style={{ minHeight: '44px' }}
+                              onClick={() => copyToClipboard(v.ma_voucher, 'Mã voucher')}
+                            >
+                              <Copy size={14} strokeWidth={1.75} aria-hidden="true" />
+                              Sao chép
+                            </button>
+                            <button
+                              type="button"
+                              className="btn-outline-gold btn-sm"
+                              style={{ minHeight: '44px' }}
+                              onClick={() => {
+                                navigator.clipboard?.writeText(v.ma_voucher);
+                                showToast(`Đã chép mã ${v.ma_voucher}. Hãy dán vào Bước 3 đặt lịch!`, 'info');
+                                setActiveView('booking');
+                              }}
+                            >
+                              Dùng ngay
+                            </button>
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  </article>
+                );
+              })}
+            </div>
+          )}
+        </div>
       )}
 
-      {/* RESCHEDULE MODAL */}
+      {/* ==================== RESCHEDULE MODAL ==================== */}
       {rescheduleModal.open && (
-        <div className="modal-backdrop" onClick={() => setRescheduleModal({ open: false, booking: null, newDate: '', newSlotId: '' })}>
-          <div className="modal-content" onClick={(e) => e.stopPropagation()}>
-            <h3 className="font-serif" style={{ marginBottom: '12px' }}>
+        <div
+          className="modal-backdrop"
+          onClick={() => {
+            if (!rescheduleModal.submitting) {
+              setRescheduleModal({ open: false, booking: null, newDate: '', newSlotId: '', submitting: false });
+            }
+          }}
+        >
+          <div
+            className="modal-content bf-modal-card"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="bf-reschedule-title"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <button
+              type="button"
+              className="bf-modal-close"
+              aria-label="Đóng hộp thoại đổi lịch"
+              onClick={() =>
+                setRescheduleModal({ open: false, booking: null, newDate: '', newSlotId: '', submitting: false })
+              }
+            >
+              <X size={18} strokeWidth={1.75} aria-hidden="true" />
+            </button>
+
+            <h2 id="bf-reschedule-title" className="bf-modal-title">
               Đổi Ngày & Ca Chụp Mới
-            </h3>
-            <p style={{ fontSize: '0.88rem', color: 'var(--text-muted)', marginBottom: '20px' }}>
-              Mã đơn: #{rescheduleModal.booking?.ma_don}. Bạn được đổi lịch miễn phí khi thực hiện trước tối thiểu 24 giờ.
+            </h2>
+            <p className="bf-modal-desc">
+              Đơn đặt lịch <strong className="font-mono">#{rescheduleModal.booking?.ma_don}</strong>.
+              Quý khách được hỗ trợ đổi lịch miễn phí khi thực hiện trước giờ chụp tối thiểu 24 giờ.
             </p>
 
             <form onSubmit={handleRescheduleSubmit}>
               <div className="form-group">
-                <label>Chọn Ngày Mới</label>
+                <label htmlFor="bf-reschedule-date">Chọn ngày chụp mới</label>
                 <input
+                  id="bf-reschedule-date"
                   type="date"
                   required
-                  min={new Date(Date.now() + 86400000).toISOString().split('T')[0]}
+                  min={tomorrowIso}
                   value={rescheduleModal.newDate}
                   onChange={(e) =>
-                    setRescheduleModal({ ...rescheduleModal, newDate: e.target.value })
+                    setRescheduleModal({
+                      ...rescheduleModal,
+                      newDate: e.target.value,
+                      newSlotId: '',
+                    })
                   }
                   className="form-control form-control-no-icon"
                 />
               </div>
 
               <div className="form-group">
-                <label>Chọn Khung Giờ Mới</label>
+                <label htmlFor="bf-reschedule-slot">
+                  Chọn khung giờ chụp mới
+                  {loadingRescheduleSlots && ' (đang kiểm tra phòng trống...)'}
+                </label>
                 <select
+                  id="bf-reschedule-slot"
                   required
                   className="form-control form-control-no-icon"
                   value={rescheduleModal.newSlotId}
@@ -418,25 +830,37 @@ export default function MyBookingsView({ setActiveView, onOpenAlbum }) {
                   }
                 >
                   <option value="">-- Chọn Ca Chụp --</option>
-                  <option value="1">Ca 1: 08:30 - 10:00 (Sáng)</option>
-                  <option value="2">Ca 2: 10:30 - 12:00 (Trưa)</option>
-                  <option value="3">Ca 3: 13:30 - 15:00 (Chiều sớm)</option>
-                  <option value="4">Ca 4: 15:30 - 17:00 (Chiều muộn)</option>
-                  <option value="5">Ca 5: 17:30 - 19:00 (Tối sớm)</option>
-                  <option value="6">Ca 6: 19:30 - 21:00 (Tối muộn)</option>
+                  {rescheduleSlots.map((slot) => {
+                    const slotId = slot.khung_gio_id || slot.id;
+                    const available = slot.kha_dung !== false;
+                    return (
+                      <option key={slotId} value={slotId} disabled={!available}>
+                        {slot.ca_chup}: {slot.gio_bat_dau?.slice(0, 5)} –{' '}
+                        {slot.gio_ket_thuc?.slice(0, 5)}
+                        {available ? ' (Còn trống)' : ' (Kín lịch)'}
+                      </option>
+                    );
+                  })}
                 </select>
               </div>
 
-              <div style={{ display: 'flex', gap: '10px', marginTop: '20px' }}>
+              <div className="bf-modal-actions">
                 <button
                   type="button"
                   className="btn-secondary"
-                  onClick={() => setRescheduleModal({ open: false, booking: null, newDate: '', newSlotId: '' })}
+                  disabled={rescheduleModal.submitting}
+                  onClick={() =>
+                    setRescheduleModal({ open: false, booking: null, newDate: '', newSlotId: '', submitting: false })
+                  }
                 >
-                  Hủy Bỏ
+                  Giữ Lịch Cũ
                 </button>
-                <button type="submit" className="btn-primary">
-                  Xác Nhận Đổi Lịch
+                <button
+                  type="submit"
+                  className="btn-primary"
+                  disabled={rescheduleModal.submitting}
+                >
+                  {rescheduleModal.submitting ? 'Đang Cập Nhật...' : 'Xác Nhận Đổi Lịch'}
                 </button>
               </div>
             </form>
@@ -444,193 +868,197 @@ export default function MyBookingsView({ setActiveView, onOpenAlbum }) {
         </div>
       )}
 
-      {/* CANCEL MODAL */}
+      {/* ==================== CANCEL MODAL ==================== */}
       {cancelModal.open && (
-        <div className="modal-backdrop" onClick={() => setCancelModal({ open: false, booking: null, phuongAn: 'voucher_100' })}>
-          <div className="modal-content" onClick={(e) => e.stopPropagation()}>
-            <h3 className="font-serif" style={{ marginBottom: '12px', color: '#fb7185' }}>
-              Xác Nhận Hủy Lịch Đặt
-            </h3>
-            <p style={{ fontSize: '0.88rem', color: 'var(--text-muted)', marginBottom: '16px' }}>
-              Đơn hàng: #{cancelModal.booking?.ma_don} (Cọc:{' '}
-              {new Intl.NumberFormat('vi-VN').format(cancelModal.booking?.tien_coc || 0)} đ).
+        <div
+          className="modal-backdrop"
+          onClick={() => {
+            if (!cancelModal.submitting) {
+              setCancelModal({ open: false, booking: null, phuongAn: 'voucher_100', submitting: false });
+            }
+          }}
+        >
+          <div
+            className="modal-content bf-modal-card"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="bf-cancel-title"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <button
+              type="button"
+              className="bf-modal-close"
+              aria-label="Đóng hộp thoại hủy lịch"
+              onClick={() =>
+                setCancelModal({ open: false, booking: null, phuongAn: 'voucher_100', submitting: false })
+              }
+            >
+              <X size={18} strokeWidth={1.75} aria-hidden="true" />
+            </button>
+
+            <h2 id="bf-cancel-title" className="bf-modal-title bf-modal-title--danger">
+              Xác Nhận Hủy Lịch Đặt Chụp
+            </h2>
+            <p className="bf-modal-desc">
+              Đơn hàng <strong className="font-mono">#{cancelModal.booking?.ma_don}</strong> · Khoản
+              cọc: <strong className="tabular-nums">{formatVnd(cancelModal.booking?.tien_coc)}</strong>.
+              Vui lòng chọn phương án xử lý tiền cọc theo chính sách hủy trước 48 giờ:
             </p>
 
             <form onSubmit={handleCancelSubmit}>
-              <div className="form-group">
-                <label>Chọn Phương Án Xử Lý Tiền Cọc (Khi hủy trước 48h):</label>
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', marginTop: '8px' }}>
-                  <label style={{ display: 'flex', alignItems: 'center', gap: '8px', cursor: 'pointer' }}>
-                    <input
-                      type="radio"
-                      name="cancel_option"
-                      value="voucher_100"
-                      checked={cancelModal.phuongAn === 'voucher_100'}
-                      onChange={() => setCancelModal({ ...cancelModal, phuongAn: 'voucher_100' })}
-                    />
-                    <span>
-                      <strong>Nhận Voucher 100% Cọc</strong> (Bảo lưu 6 tháng cho lần chụp sau - Khuyên dùng)
+              <div className="bf-choice-list" role="radiogroup" aria-label="Phương án hoàn/bảo lưu cọc">
+                <label
+                  className={`bf-choice-card ${
+                    cancelModal.phuongAn === 'voucher_100' ? 'is-selected' : ''
+                  }`}
+                >
+                  <input
+                    type="radio"
+                    name="cancel_option"
+                    value="voucher_100"
+                    checked={cancelModal.phuongAn === 'voucher_100'}
+                    onChange={() => setCancelModal({ ...cancelModal, phuongAn: 'voucher_100' })}
+                  />
+                  <span>
+                    <span className="bf-choice-title">
+                      Nhận Voucher Bảo Lưu 100% Tiền Cọc (Khuyên dùng)
                     </span>
-                  </label>
-                  <label style={{ display: 'flex', alignItems: 'center', gap: '8px', cursor: 'pointer' }}>
-                    <input
-                      type="radio"
-                      name="cancel_option"
-                      value="hoan_tien_50"
-                      checked={cancelModal.phuongAn === 'hoan_tien_50'}
-                      onChange={() => setCancelModal({ ...cancelModal, phuongAn: 'hoan_tien_50' })}
-                    />
-                    <span>
-                      <strong>Hoàn Tiền 50% Cọc</strong> qua STK chuyển khoản
+                    <span className="bf-choice-sub">
+                      Cấp mã voucher nguyên giá trị cọc vào tài khoản ngay lập tức, thời hạn sử dụng 6 tháng cho mọi concept.
                     </span>
-                  </label>
-                </div>
+                  </span>
+                </label>
+
+                <label
+                  className={`bf-choice-card ${
+                    cancelModal.phuongAn === 'hoan_tien_50' ? 'is-selected' : ''
+                  }`}
+                >
+                  <input
+                    type="radio"
+                    name="cancel_option"
+                    value="hoan_tien_50"
+                    checked={cancelModal.phuongAn === 'hoan_tien_50'}
+                    onChange={() => setCancelModal({ ...cancelModal, phuongAn: 'hoan_tien_50' })}
+                  />
+                  <span>
+                    <span className="bf-choice-title">Hoàn Tiền 50% Khoản Đặt Cọc</span>
+                    <span className="bf-choice-sub">
+                      Bộ phận kế toán Studio sẽ liên hệ hoàn trả 50% tiền cọc qua tài khoản ngân hàng của bạn.
+                    </span>
+                  </span>
+                </label>
               </div>
 
-              <div style={{ display: 'flex', gap: '10px', marginTop: '24px' }}>
+              <div className="bf-modal-actions">
                 <button
                   type="button"
                   className="btn-secondary"
-                  onClick={() => setCancelModal({ open: false, booking: null, phuongAn: 'voucher_100' })}
+                  disabled={cancelModal.submitting}
+                  onClick={() =>
+                    setCancelModal({ open: false, booking: null, phuongAn: 'voucher_100', submitting: false })
+                  }
                 >
                   Giữ Lại Lịch Hẹn
                 </button>
-                <button type="submit" className="btn-danger">
-                  Đồng Ý Hủy Đơn
+                <button
+                  type="submit"
+                  className="btn-danger"
+                  disabled={cancelModal.submitting}
+                >
+                  {cancelModal.submitting ? 'Đang Xử Lý...' : 'Đồng Ý Hủy Đơn'}
                 </button>
               </div>
             </form>
           </div>
         </div>
       )}
-      {/* PAY DEPOSIT MODAL - VIETQR */}
+
+      {/* ==================== PAY DEPOSIT MODAL (VNPAY ONLY) ==================== */}
       {payModal.open && payModal.booking && (
         <div
           className="modal-backdrop"
-          onClick={() => setPayModal({ open: false, booking: null, loading: false })}
+          onClick={() => {
+            if (!payModal.loading) {
+              setPayModal({ open: false, booking: null, loading: false });
+            }
+          }}
         >
           <div
-            className="modal-content payment-modal-content"
+            className="modal-content bf-modal-card"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="bf-pay-vnpay-title"
             onClick={(e) => e.stopPropagation()}
-            style={{ maxWidth: '640px' }}
           >
-            <h3 className="font-serif" style={{ marginBottom: '8px', textAlign: 'center' }}>
-              Quét Mã VietQR Đặt Cọc 30%
-            </h3>
-            <p style={{ fontSize: '0.88rem', color: 'var(--text-muted)', marginBottom: '20px', textAlign: 'center' }}>
-              Quý khách vui lòng quét mã QR hoặc chuyển khoản đúng nội dung để hoàn tất giữ chỗ.
+            <button
+              type="button"
+              className="bf-modal-close"
+              aria-label="Đóng hộp thoại thanh toán VNPay"
+              disabled={payModal.loading}
+              onClick={() => setPayModal({ open: false, booking: null, loading: false })}
+            >
+              <X size={18} strokeWidth={1.75} aria-hidden="true" />
+            </button>
+
+            <div style={{ marginBottom: 'var(--space-2)' }}>
+              <span className="badge badge-sky">
+                <ShieldCheck size={12} strokeWidth={2} aria-hidden="true" />
+                Cổng thanh toán VNPay
+              </span>
+            </div>
+
+            <h2 id="bf-pay-vnpay-title" className="bf-modal-title">
+              Thanh Toán Đặt Cọc 30% Qua VNPay
+            </h2>
+            <p className="bf-modal-desc">
+              Quý khách sẽ được chuyển hướng sang cổng thanh toán <strong>VNPay</strong> an toàn để
+              hoàn tất tiền cọc giữ chỗ cho buổi chụp.
             </p>
 
-            <div
-              style={{
-                display: 'grid',
-                gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))',
-                gap: '24px',
-                alignItems: 'center',
-              }}
-            >
-              <div
-                style={{
-                  textAlign: 'center',
-                  background: '#ffffff',
-                  padding: '16px',
-                  borderRadius: '12px',
-                  border: '1px solid var(--border-color)',
-                  boxShadow: '0 4px 12px rgba(0,0,0,0.05)',
-                }}
-              >
-                <img
-                  src={`https://img.vietqr.io/image/MB-0123456789-compact2.png?amount=${payModal.booking.tien_coc}&addInfo=${payModal.booking.ma_don}&accountName=BO%20PHOTO%20STUDIO`}
-                  alt="VietQR MB Bank"
-                  style={{ width: '100%', maxWidth: '210px', borderRadius: '8px' }}
-                />
-                <div style={{ fontSize: '0.78rem', color: 'var(--text-muted)', marginTop: '8px' }}>
-                  Tự động nhận diện số tiền & nội dung
+            <div className="bf-ledger" style={{ marginBottom: 'var(--space-5)' }}>
+              <div className="bf-ledger-row">
+                <span className="bf-ledger-label">Mã đơn đặt lịch</span>
+                <div className="bf-ledger-val">
+                  <span className="font-mono">{payModal.booking.ma_don}</span>
+                  <button
+                    type="button"
+                    className="bf-copy-btn"
+                    onClick={() => copyToClipboard(payModal.booking.ma_don, 'Mã đơn')}
+                    aria-label="Sao chép mã đơn"
+                  >
+                    <Copy size={14} strokeWidth={1.75} aria-hidden="true" />
+                  </button>
                 </div>
               </div>
 
-              <div className="transfer-details" style={{ gap: '10px' }}>
-                <div className="detail-row">
-                  <span className="detail-label">Mã Đơn:</span>
-                  <div className="detail-value-box">
-                    <strong>{payModal.booking.ma_don}</strong>
-                    <button
-                      className="btn-copy"
-                      type="button"
-                      onClick={() => copyToClipboard(payModal.booking.ma_don, 'Mã đơn')}
-                    >
-                      <Copy size={14} />
-                    </button>
-                  </div>
-                </div>
+              <div className="bf-ledger-row">
+                <span className="bf-ledger-label">Cổng thanh toán</span>
+                <span className="bf-ledger-val">VNPay (VNPAY-QR / ATM / Quốc tế)</span>
+              </div>
 
-                <div className="detail-row">
-                  <span className="detail-label">Ngân Hàng:</span>
-                  <div className="detail-value-box">
-                    <span>MB Bank</span>
-                  </div>
-                </div>
+              <div className="bf-ledger-row">
+                <span className="bf-ledger-label">Đơn vị thụ hưởng</span>
+                <span className="bf-ledger-val font-mono">BO PHOTO STUDIO</span>
+              </div>
 
-                <div className="detail-row">
-                  <span className="detail-label">Số Tài Khoản:</span>
-                  <div className="detail-value-box">
-                    <strong>0123456789</strong>
-                    <button
-                      className="btn-copy"
-                      type="button"
-                      onClick={() => copyToClipboard('0123456789', 'Số tài khoản')}
-                    >
-                      <Copy size={14} />
-                    </button>
-                  </div>
-                </div>
+              <div className="bf-ledger-row">
+                <span className="bf-ledger-label">Nội dung thanh toán</span>
+                <span className="bf-ledger-val font-mono">{payModal.booking.ma_don}</span>
+              </div>
 
-                <div className="detail-row">
-                  <span className="detail-label">Chủ Tài Khoản:</span>
-                  <div className="detail-value-box">
-                    <span>BO PHOTO STUDIO</span>
-                  </div>
-                </div>
-
-                <div className="detail-row">
-                  <span className="detail-label">Số Tiền Cọc (30%):</span>
-                  <div className="detail-value-box">
-                    <strong style={{ color: 'var(--gold-primary)', fontSize: '1.05rem' }}>
-                      {new Intl.NumberFormat('vi-VN').format(payModal.booking.tien_coc)} VNĐ
-                    </strong>
-                    <button
-                      className="btn-copy"
-                      type="button"
-                      onClick={() =>
-                        copyToClipboard(payModal.booking.tien_coc?.toString(), 'Số tiền cọc')
-                      }
-                    >
-                      <Copy size={14} />
-                    </button>
-                  </div>
-                </div>
-
-                <div className="detail-row">
-                  <span className="detail-label">Nội Dung CK:</span>
-                  <div className="detail-value-box">
-                    <strong style={{ color: 'var(--gold-primary)' }}>{payModal.booking.ma_don}</strong>
-                    <button
-                      className="btn-copy"
-                      type="button"
-                      onClick={() => copyToClipboard(payModal.booking.ma_don, 'Nội dung chuyển khoản')}
-                    >
-                      <Copy size={14} />
-                    </button>
-                  </div>
-                </div>
+              <div className="bf-ledger-row">
+                <span className="bf-ledger-label">Số tiền cọc (30%)</span>
+                <span className="bf-ledger-amount">
+                  {new Intl.NumberFormat('vi-VN').format(payModal.booking.tien_coc)} VNĐ
+                </span>
               </div>
             </div>
 
-            <div style={{ display: 'flex', gap: '12px', marginTop: '24px' }}>
+            <div className="bf-modal-actions">
               <button
                 type="button"
                 className="btn-secondary"
-                style={{ flex: 1 }}
                 onClick={() => setPayModal({ open: false, booking: null, loading: false })}
                 disabled={payModal.loading}
               >
@@ -639,11 +1067,11 @@ export default function MyBookingsView({ setActiveView, onOpenAlbum }) {
               <button
                 type="button"
                 className="btn-primary"
-                style={{ flex: 2 }}
-                onClick={handleConfirmPayDeposit}
+                onClick={handlePayWithVNPay}
                 disabled={payModal.loading}
               >
-                {payModal.loading ? 'Đang xác nhận...' : '✓ Tôi Đã Chuyển Khoản Đặt Cọc Xong'}
+                <CreditCard size={16} strokeWidth={1.75} aria-hidden="true" />
+                {payModal.loading ? 'Đang Chuyển Sang VNPay...' : 'Thanh Toán Qua VNPay'}
               </button>
             </div>
           </div>

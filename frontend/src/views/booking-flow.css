@@ -1,0 +1,2229 @@
+/* ==========================================================================
+   Bơ Photo Studio — Scoped Transactional & Proofing Stylesheet (booking-flow.css)
+   Owned Views: BookingView.jsx, MyBookingsView.jsx, AlbumsView.jsx
+   Aligned 100% with design-system/bo-photo-studio/MASTER.md & index.css tokens
+   ========================================================================== */
+
+/* --------------------------------------------------------------------------
+   1. Page Shell & Editorial Header
+   -------------------------------------------------------------------------- */
+.bf-page {
+  padding-top: var(--space-10);
+  padding-bottom: var(--space-20);
+}
+
+.bf-header {
+  margin-bottom: var(--space-10);
+}
+
+.bf-header-split {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--space-6);
+  flex-wrap: wrap;
+}
+
+.bf-header-copy {
+  max-width: 660px;
+}
+
+.bf-title {
+  font-family: var(--font-serif);
+  font-size: clamp(1.85rem, 3.2vw, 2.55rem);
+  line-height: 1.16;
+  letter-spacing: -0.015em;
+  color: var(--text-primary);
+  margin-top: var(--space-2);
+  margin-bottom: var(--space-3);
+}
+
+.bf-subtitle {
+  font-size: 0.98rem;
+  line-height: 1.62;
+  color: var(--text-secondary);
+  max-width: 62ch;
+}
+
+/* Account KPI Strip */
+.bf-stat-strip {
+  display: flex;
+  align-items: stretch;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+}
+
+.bf-stat-box {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  padding: var(--space-3) var(--space-5);
+  min-width: 136px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.bf-stat-label {
+  font-size: 0.75rem;
+  font-weight: 500;
+  color: var(--text-tertiary);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.bf-stat-value {
+  font-family: var(--font-serif);
+  font-size: 1.4rem;
+  font-weight: 700;
+  color: var(--text-primary);
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+}
+
+.bf-stat-value--brand {
+  color: var(--brand-primary);
+}
+
+/* Loading State & Visible Light-Surface Spinner */
+.bf-loading-state {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  padding: var(--space-10) var(--space-6);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-3);
+  color: var(--text-secondary);
+  font-size: 0.92rem;
+  text-align: center;
+}
+
+.bf-spinner {
+  width: 28px;
+  height: 28px;
+  border-radius: var(--radius-full);
+  border: 2.5px solid var(--border-medium);
+  border-top-color: var(--brand-primary);
+  animation: spin 0.75s linear infinite;
+}
+
+/* --------------------------------------------------------------------------
+   2. 4-Step Architectural Booking Stepper
+   -------------------------------------------------------------------------- */
+.bf-stepper-nav {
+  margin-bottom: var(--space-8);
+}
+
+.bf-stepper {
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--space-3);
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  padding: var(--space-3);
+  box-shadow: var(--shadow-xs);
+}
+
+.bf-step-item {
+  display: flex;
+}
+
+.bf-step-trigger {
+  width: 100%;
+  min-height: 54px;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-sm);
+  border: 1px solid transparent;
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  text-align: left;
+  transition: background-color var(--duration-fast) var(--ease-out),
+    border-color var(--duration-fast) var(--ease-out),
+    color var(--duration-fast) var(--ease-out);
+}
+
+button.bf-step-trigger:not(:disabled) {
+  cursor: pointer;
+}
+
+button.bf-step-trigger:not(:disabled):hover {
+  background: var(--bg-surface-subtle);
+}
+
+.bf-step-trigger:disabled {
+  cursor: default;
+}
+
+.bf-step-item.is-active .bf-step-trigger {
+  background: var(--brand-primary-soft);
+  border-color: var(--brand-primary-border);
+}
+
+.bf-step-item.is-completed .bf-step-trigger {
+  background: var(--bg-surface);
+  border-color: var(--border-subtle);
+}
+
+.bf-step-index {
+  width: 30px;
+  height: 30px;
+  border-radius: var(--radius-full);
+  border: 1px solid var(--border-medium);
+  background: var(--bg-canvas);
+  color: var(--text-tertiary);
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  font-weight: 500;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  font-variant-numeric: tabular-nums;
+  transition: background-color var(--duration-fast) var(--ease-out),
+    border-color var(--duration-fast) var(--ease-out),
+    color var(--duration-fast) var(--ease-out);
+}
+
+.bf-step-item.is-active .bf-step-index {
+  background: var(--brand-primary);
+  border-color: var(--brand-primary);
+  color: var(--text-on-dark);
+}
+
+.bf-step-item.is-completed .bf-step-index {
+  background: var(--status-success-bg);
+  border-color: var(--status-success-border);
+  color: var(--status-success);
+}
+
+.bf-step-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.bf-step-kicker {
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-tertiary);
+}
+
+.bf-step-item.is-active .bf-step-kicker {
+  color: var(--brand-primary);
+}
+
+.bf-step-name {
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+  line-height: 1.25;
+}
+
+.bf-step-item.is-active .bf-step-name,
+.bf-step-item.is-completed .bf-step-name {
+  color: var(--text-primary);
+}
+
+/* --------------------------------------------------------------------------
+   3. Two-Column Booking Workspace & Sticky Studio Folio Summary
+   -------------------------------------------------------------------------- */
+.bf-workspace {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 368px;
+  gap: var(--space-8);
+  align-items: start;
+}
+
+.bf-main-col {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+  min-width: 0;
+}
+
+.bf-aside-col {
+  position: sticky;
+  top: calc(var(--navbar-height) + var(--space-5));
+}
+
+.bf-panel {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  padding: var(--space-6) var(--space-8);
+  box-shadow: var(--shadow-xs);
+}
+
+.bf-panel-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-4);
+  margin-bottom: var(--space-5);
+  padding-bottom: var(--space-4);
+  border-bottom: 1px solid var(--border-subtle);
+  flex-wrap: wrap;
+}
+
+.bf-panel-title-group {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.bf-panel-step-tag {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--accent-warm);
+  font-weight: 500;
+}
+
+.bf-panel-title {
+  font-family: var(--font-serif);
+  font-size: 1.38rem;
+  color: var(--text-primary);
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  line-height: 1.25;
+}
+
+.bf-panel-desc {
+  font-size: 0.88rem;
+  color: var(--text-secondary);
+}
+
+/* Filter Pill Row (Concept Categories, Booking Filters, Album Filters) */
+.bf-chip-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+  margin-bottom: var(--space-5);
+}
+
+.bf-chip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 8px 16px;
+  border-radius: var(--radius-full);
+  border: 1px solid var(--border-medium);
+  background: var(--bg-surface);
+  color: var(--text-secondary);
+  font-size: 0.85rem;
+  font-weight: 500;
+  transition: background-color var(--duration-fast) var(--ease-out),
+    border-color var(--duration-fast) var(--ease-out),
+    color var(--duration-fast) var(--ease-out);
+}
+
+.bf-chip:hover {
+  background: var(--bg-surface-subtle);
+  border-color: var(--border-strong);
+  color: var(--text-primary);
+}
+
+.bf-chip.is-active {
+  background: var(--brand-primary);
+  border-color: var(--brand-primary);
+  color: var(--text-on-dark);
+  font-weight: 600;
+}
+
+.bf-chip-count {
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  padding: 1px 7px;
+  border-radius: var(--radius-full);
+  background: var(--bg-surface-subtle);
+  color: var(--text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+.bf-chip.is-active .bf-chip-count {
+  background: var(--brand-primary-hover);
+  color: var(--text-on-dark);
+}
+
+/* --------------------------------------------------------------------------
+   4. Step 1 — Concept, Package & Addon Selectors
+   -------------------------------------------------------------------------- */
+.bf-concepts-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(215px, 1fr));
+  gap: var(--space-4);
+}
+
+.bf-concept-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  text-align: left;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  cursor: pointer;
+  transition: border-color var(--duration-base) var(--ease-out),
+    box-shadow var(--duration-base) var(--ease-out),
+    transform var(--duration-base) var(--ease-out);
+}
+
+.bf-concept-card:hover {
+  border-color: var(--border-strong);
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-sm);
+}
+
+.bf-concept-card.is-selected {
+  border-color: var(--brand-primary);
+  box-shadow: 0 0 0 1px var(--brand-primary), var(--shadow-sm);
+  background: var(--brand-primary-soft);
+}
+
+.bf-concept-media {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  background: var(--bg-surface-subtle);
+  overflow: hidden;
+}
+
+.bf-concept-media img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform var(--duration-slow) var(--ease-out);
+}
+
+.bf-concept-card:hover .bf-concept-media img {
+  transform: scale(1.03);
+}
+
+.bf-concept-check {
+  position: absolute;
+  top: var(--space-2);
+  right: var(--space-2);
+  width: 28px;
+  height: 28px;
+  border-radius: var(--radius-full);
+  background: var(--brand-primary);
+  color: var(--text-on-dark);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: var(--shadow-sm);
+}
+
+.bf-concept-body {
+  padding: var(--space-3) var(--space-4) var(--space-4);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  flex: 1;
+}
+
+.bf-concept-cat {
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--accent-warm);
+}
+
+.bf-concept-name {
+  font-family: var(--font-serif);
+  font-size: 1.05rem;
+  font-weight: 600;
+  color: var(--text-primary);
+  line-height: 1.3;
+}
+
+.bf-concept-room {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 0.78rem;
+  color: var(--text-tertiary);
+  margin-top: 2px;
+}
+
+/* Package Selector Cards */
+.bf-packages-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+  gap: var(--space-4);
+}
+
+.bf-pkg-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  text-align: left;
+  background: var(--bg-canvas);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  padding: var(--space-5);
+  cursor: pointer;
+  transition: border-color var(--duration-base) var(--ease-out),
+    background-color var(--duration-base) var(--ease-out),
+    box-shadow var(--duration-base) var(--ease-out);
+}
+
+.bf-pkg-card:hover {
+  border-color: var(--border-strong);
+  background: var(--bg-surface);
+}
+
+.bf-pkg-card.is-selected {
+  background: var(--bg-surface);
+  border-color: var(--brand-primary);
+  box-shadow: 0 0 0 1px var(--brand-primary), var(--shadow-sm);
+}
+
+.bf-pkg-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-2);
+  margin-bottom: var(--space-2);
+}
+
+.bf-pkg-name {
+  font-family: var(--font-serif);
+  font-size: 1.18rem;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.bf-pkg-price {
+  font-family: var(--font-serif);
+  font-size: 1.42rem;
+  font-weight: 700;
+  color: var(--brand-primary);
+  font-variant-numeric: tabular-nums;
+  padding-bottom: var(--space-3);
+  margin-bottom: var(--space-3);
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.bf-pkg-specs {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  font-size: 0.86rem;
+  color: var(--text-secondary);
+}
+
+.bf-pkg-specs li {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.bf-pkg-specs svg {
+  color: var(--accent-warm);
+  flex-shrink: 0;
+}
+
+/* Add-on Stepper Rows */
+.bf-addons-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.bf-addon-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  padding: var(--space-4) var(--space-5);
+  background: var(--bg-canvas);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  transition: border-color var(--duration-fast) var(--ease-out),
+    background-color var(--duration-fast) var(--ease-out);
+}
+
+.bf-addon-row.is-active {
+  background: var(--brand-primary-soft);
+  border-color: var(--brand-primary-border);
+}
+
+.bf-addon-info {
+  min-width: 0;
+  flex: 1;
+}
+
+.bf-addon-title {
+  font-size: 0.96rem;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.bf-addon-desc {
+  font-size: 0.83rem;
+  color: var(--text-secondary);
+  margin-top: 2px;
+}
+
+.bf-addon-price {
+  font-family: var(--font-mono);
+  font-size: 0.82rem;
+  font-weight: 500;
+  color: var(--brand-primary);
+  margin-top: 4px;
+  font-variant-numeric: tabular-nums;
+}
+
+.bf-qty-control {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  background: var(--bg-surface);
+  border: 1px solid var(--border-medium);
+  border-radius: var(--radius-sm);
+  padding: 2px;
+  flex-shrink: 0;
+}
+
+.bf-qty-btn {
+  width: 44px;
+  height: 44px;
+  border-radius: var(--radius-xs);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text-primary);
+  background: transparent;
+  transition: background-color var(--duration-fast) var(--ease-out),
+    color var(--duration-fast) var(--ease-out);
+}
+
+.bf-qty-btn:hover:not(:disabled) {
+  background: var(--bg-surface-subtle);
+  color: var(--brand-primary);
+}
+
+.bf-qty-btn:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
+.bf-qty-val {
+  min-width: 28px;
+  text-align: center;
+  font-family: var(--font-mono);
+  font-size: 0.92rem;
+  font-weight: 600;
+  color: var(--text-primary);
+  font-variant-numeric: tabular-nums;
+}
+
+/* --------------------------------------------------------------------------
+   5. Step 2 — Date Picker & Real-Time Time Slot Grid
+   -------------------------------------------------------------------------- */
+.bf-date-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--space-4);
+  margin-bottom: var(--space-4);
+}
+
+.bf-date-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 220px;
+}
+
+.bf-field-label {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.bf-required {
+  color: var(--status-danger);
+  margin-left: 3px;
+}
+
+.bf-date-input {
+  min-height: 46px;
+  padding: 10px 14px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-medium);
+  border-radius: var(--radius-sm);
+  color: var(--text-primary);
+  font-size: 1rem;
+  font-family: var(--font-sans);
+  font-variant-numeric: tabular-nums;
+}
+
+.bf-quick-dates {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+}
+
+.bf-date-callout {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  background: var(--bg-surface-subtle);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  font-size: 0.86rem;
+  color: var(--text-secondary);
+  line-height: 1.5;
+}
+
+.bf-date-callout svg {
+  color: var(--accent-warm);
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+.bf-slots-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(235px, 1fr));
+  gap: var(--space-4);
+}
+
+.bf-slot-card {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  text-align: left;
+  gap: var(--space-2);
+  padding: var(--space-4) var(--space-5);
+  background: var(--bg-canvas);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  min-height: 120px;
+  transition: border-color var(--duration-fast) var(--ease-out),
+    background-color var(--duration-fast) var(--ease-out),
+    box-shadow var(--duration-fast) var(--ease-out),
+    transform var(--duration-fast) var(--ease-out);
+}
+
+.bf-slot-card.is-available:hover {
+  background: var(--bg-surface);
+  border-color: var(--border-strong);
+  transform: translateY(-1px);
+}
+
+.bf-slot-card.is-selected {
+  background: var(--bg-surface);
+  border-color: var(--brand-primary);
+  box-shadow: 0 0 0 1px var(--brand-primary), var(--shadow-sm);
+}
+
+.bf-slot-card.is-unavailable {
+  background: var(--bg-surface-subtle);
+  border-style: dashed;
+  border-color: var(--border-medium);
+  opacity: 0.68;
+  cursor: not-allowed;
+}
+
+.bf-slot-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.bf-slot-shift {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.bf-slot-time {
+  font-family: var(--font-serif);
+  font-size: 1.28rem;
+  font-weight: 700;
+  color: var(--text-primary);
+  font-variant-numeric: tabular-nums;
+}
+
+.bf-slot-card.is-selected .bf-slot-time {
+  color: var(--brand-primary);
+}
+
+.bf-slot-meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.8rem;
+  font-weight: 500;
+  color: var(--status-success);
+  margin-top: auto;
+}
+
+.bf-slot-reason {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.79rem;
+  color: var(--status-danger);
+  margin-top: auto;
+}
+
+/* --------------------------------------------------------------------------
+   6. Step 3 — Customer Form, Alerts & Voucher Box
+   -------------------------------------------------------------------------- */
+.bf-auth-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  padding: var(--space-4) var(--space-5);
+  background: var(--status-warning-bg);
+  border: 1px solid var(--status-warning-border);
+  border-radius: var(--radius-md);
+  margin-bottom: var(--space-5);
+  flex-wrap: wrap;
+}
+
+.bf-auth-banner-copy {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  font-size: 0.88rem;
+  color: var(--status-warning);
+  flex: 1;
+  min-width: 220px;
+}
+
+.bf-auth-banner-copy svg {
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+.bf-form-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-4);
+}
+
+.bf-form-full {
+  grid-column: 1 / -1;
+}
+
+.bf-field-hint {
+  font-size: 0.78rem;
+  color: var(--text-tertiary);
+  margin-top: 5px;
+}
+
+.bf-field-error {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 0.8rem;
+  color: var(--status-danger);
+  margin-top: 6px;
+  font-weight: 500;
+}
+
+.bf-input-invalid {
+  border-color: var(--status-danger) !important;
+}
+
+.bf-voucher-box {
+  margin-top: var(--space-6);
+  padding: var(--space-5);
+  background: var(--bg-canvas);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+}
+
+.bf-voucher-row {
+  display: flex;
+  gap: var(--space-3);
+  margin-top: var(--space-2);
+  flex-wrap: wrap;
+}
+
+.bf-voucher-input {
+  flex: 1;
+  min-width: 200px;
+  min-height: 46px;
+  padding: 10px 14px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-medium);
+  border-radius: var(--radius-sm);
+  font-family: var(--font-mono);
+  font-size: 0.95rem;
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-primary);
+}
+
+.bf-voucher-applied {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-top: var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  background: var(--status-success-bg);
+  border: 1px solid var(--status-success-border);
+  border-radius: var(--radius-sm);
+  font-size: 0.84rem;
+  color: var(--status-success);
+}
+
+/* --------------------------------------------------------------------------
+   7. Sticky Studio Folio Summary Card & Step Navigation Footer
+   -------------------------------------------------------------------------- */
+.bf-folio-card {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-gold);
+  border-radius: var(--radius-md);
+  padding: var(--space-6);
+  box-shadow: var(--shadow-sm);
+}
+
+.bf-folio-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding-bottom: var(--space-4);
+  margin-bottom: var(--space-4);
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.bf-folio-title {
+  font-family: var(--font-serif);
+  font-size: 1.24rem;
+  color: var(--text-primary);
+}
+
+.bf-folio-step {
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
+  color: var(--text-tertiary);
+}
+
+.bf-folio-concept {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3);
+  background: var(--bg-canvas);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  margin-bottom: var(--space-4);
+}
+
+.bf-folio-thumb {
+  width: 58px;
+  height: 58px;
+  border-radius: var(--radius-xs);
+  object-fit: cover;
+  flex-shrink: 0;
+  background: var(--bg-surface-subtle);
+}
+
+.bf-folio-concept-meta {
+  min-width: 0;
+  flex: 1;
+}
+
+.bf-folio-concept-cat {
+  font-size: 0.7rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--accent-warm);
+}
+
+.bf-folio-concept-name {
+  font-family: var(--font-serif);
+  font-size: 0.98rem;
+  font-weight: 600;
+  color: var(--text-primary);
+  line-height: 1.25;
+}
+
+.bf-folio-rows {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  font-size: 0.88rem;
+}
+
+.bf-folio-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-3);
+  color: var(--text-secondary);
+}
+
+.bf-folio-val {
+  color: var(--text-primary);
+  font-weight: 500;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.bf-folio-val--discount {
+  color: var(--status-success);
+  font-weight: 600;
+}
+
+.bf-folio-divider {
+  height: 1px;
+  background: var(--border-subtle);
+  margin: var(--space-4) 0;
+}
+
+.bf-folio-total {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-bottom: var(--space-4);
+}
+
+.bf-folio-total-label {
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.bf-folio-total-amount {
+  font-family: var(--font-serif);
+  font-size: 1.48rem;
+  font-weight: 700;
+  color: var(--text-primary);
+  font-variant-numeric: tabular-nums;
+}
+
+.bf-deposit-callout {
+  background: var(--accent-warm-soft);
+  border: 1px solid var(--accent-warm-border);
+  border-radius: var(--radius-sm);
+  padding: var(--space-4);
+  margin-bottom: var(--space-4);
+}
+
+.bf-deposit-main {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-2);
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: var(--brand-primary);
+  margin-bottom: 4px;
+}
+
+.bf-deposit-num {
+  font-family: var(--font-serif);
+  font-size: 1.24rem;
+  font-weight: 700;
+  color: var(--brand-primary);
+  font-variant-numeric: tabular-nums;
+}
+
+.bf-deposit-rest {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  font-size: 0.79rem;
+  color: var(--text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+.bf-folio-note {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  font-size: 0.76rem;
+  color: var(--text-tertiary);
+  margin-top: var(--space-3);
+  text-align: center;
+}
+
+.bf-step-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  padding-top: var(--space-2);
+  flex-wrap: wrap;
+}
+
+/* --------------------------------------------------------------------------
+   8. Step 4 — Clean VNPay Checkout Sheet & Confirmation
+   -------------------------------------------------------------------------- */
+.bf-checkout-wrap {
+  max-width: 680px;
+  margin: 0 auto;
+}
+
+.bf-checkout-sheet {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-gold);
+  border-radius: var(--radius-lg);
+  padding: var(--space-10) var(--space-8);
+  box-shadow: var(--shadow-md);
+}
+
+.bf-checkout-top {
+  text-align: center;
+  padding-bottom: var(--space-6);
+  margin-bottom: var(--space-6);
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.bf-checkout-badges {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+  margin-bottom: var(--space-3);
+}
+
+.bf-checkout-title {
+  font-family: var(--font-serif);
+  font-size: clamp(1.6rem, 2.6vw, 2.05rem);
+  color: var(--text-primary);
+  margin-bottom: var(--space-2);
+}
+
+.bf-checkout-lead {
+  font-size: 0.94rem;
+  color: var(--text-secondary);
+  max-width: 54ch;
+  margin: 0 auto;
+  line-height: 1.6;
+}
+
+.bf-ledger {
+  background: var(--bg-canvas);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  padding: var(--space-5) var(--space-6);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin-bottom: var(--space-6);
+}
+
+.bf-ledger-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  padding-bottom: var(--space-3);
+  border-bottom: 1px solid var(--border-subtle);
+  font-size: 0.9rem;
+}
+
+.bf-ledger-row:last-child {
+  border-bottom: none;
+  padding-bottom: 0;
+}
+
+.bf-ledger-label {
+  color: var(--text-secondary);
+}
+
+.bf-ledger-val {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--text-primary);
+  font-weight: 600;
+  text-align: right;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.bf-ledger-amount {
+  font-family: var(--font-serif);
+  font-size: 1.35rem;
+  font-weight: 700;
+  color: var(--brand-primary);
+  font-variant-numeric: tabular-nums;
+}
+
+.bf-copy-btn {
+  width: 44px;
+  height: 44px;
+  margin: -10px -8px -10px 0;
+  border-radius: var(--radius-sm);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--brand-primary);
+  background: transparent;
+  transition: background-color var(--duration-fast) var(--ease-out);
+  flex-shrink: 0;
+}
+
+.bf-copy-btn:hover {
+  background: var(--brand-primary-soft);
+}
+
+.bf-checkout-actions {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+}
+
+.bf-checkout-cta {
+  min-height: 48px;
+  padding-inline: var(--space-6);
+  flex: 1;
+  min-width: 240px;
+}
+
+.bf-checkout-trust {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  margin-top: var(--space-5);
+  font-size: 0.8rem;
+  color: var(--text-tertiary);
+  text-align: center;
+}
+
+.bf-success-sheet {
+  background: var(--bg-surface);
+  border: 1px solid var(--status-success-border);
+  border-radius: var(--radius-lg);
+  padding: var(--space-12) var(--space-8);
+  text-align: center;
+  box-shadow: var(--shadow-md);
+}
+
+.bf-success-icon {
+  width: 72px;
+  height: 72px;
+  border-radius: var(--radius-full);
+  background: var(--status-success-bg);
+  color: var(--status-success);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0 auto var(--space-5);
+}
+
+/* --------------------------------------------------------------------------
+   9. MyBookingsView — Tabs, Lifecycle Booking Cards & Voucher Tickets
+   -------------------------------------------------------------------------- */
+.bf-tablist {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px;
+  background: var(--bg-surface-subtle);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  margin-bottom: var(--space-6);
+  flex-wrap: wrap;
+}
+
+.bf-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 44px;
+  padding: 8px 20px;
+  border-radius: var(--radius-sm);
+  font-size: 0.9rem;
+  font-weight: 500;
+  color: var(--text-secondary);
+  transition: background-color var(--duration-fast) var(--ease-out),
+    color var(--duration-fast) var(--ease-out),
+    box-shadow var(--duration-fast) var(--ease-out);
+}
+
+.bf-tab:hover {
+  color: var(--text-primary);
+}
+
+.bf-tab.is-active {
+  background: var(--bg-surface);
+  color: var(--brand-primary);
+  font-weight: 600;
+  box-shadow: var(--shadow-xs);
+}
+
+.bf-bookings-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(360px, 1fr));
+  gap: var(--space-6);
+}
+
+.bf-booking-card {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  padding: var(--space-6);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  box-shadow: var(--shadow-xs);
+  transition: border-color var(--duration-base) var(--ease-out),
+    box-shadow var(--duration-base) var(--ease-out);
+}
+
+.bf-booking-card:hover {
+  border-color: var(--border-strong);
+  box-shadow: var(--shadow-sm);
+}
+
+.bf-booking-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding-bottom: var(--space-4);
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.bf-booking-code-wrap {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.bf-booking-code {
+  font-family: var(--font-mono);
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: var(--text-primary);
+  letter-spacing: 0.02em;
+}
+
+.bf-booking-created {
+  font-size: 0.78rem;
+  color: var(--text-tertiary);
+  margin-top: 2px;
+  font-variant-numeric: tabular-nums;
+}
+
+/* 4-Stage Studio Lifecycle Track */
+.bf-lifecycle {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.bf-lifecycle-stage {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.bf-lifecycle-bar {
+  height: 4px;
+  border-radius: var(--radius-full);
+  background: var(--bg-surface-subtle);
+}
+
+.bf-lifecycle-stage.is-done .bf-lifecycle-bar {
+  background: var(--brand-primary);
+}
+
+.bf-lifecycle-stage.is-current .bf-lifecycle-bar {
+  background: var(--accent-warm);
+}
+
+.bf-lifecycle-label {
+  font-size: 0.7rem;
+  color: var(--text-tertiary);
+  font-weight: 500;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.bf-lifecycle-stage.is-done .bf-lifecycle-label,
+.bf-lifecycle-stage.is-current .bf-lifecycle-label {
+  color: var(--text-primary);
+  font-weight: 600;
+}
+
+.bf-booking-specs {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  font-size: 0.89rem;
+}
+
+.bf-spec-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.bf-spec-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--text-secondary);
+  flex-shrink: 0;
+}
+
+.bf-spec-label svg {
+  color: var(--text-tertiary);
+}
+
+.bf-spec-val {
+  color: var(--text-primary);
+  font-weight: 500;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.bf-spec-val--accent {
+  color: var(--brand-primary);
+  font-weight: 600;
+}
+
+.bf-finance-band {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4);
+  background: var(--bg-canvas);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  margin-top: auto;
+}
+
+.bf-finance-col {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.bf-finance-label {
+  font-size: 0.72rem;
+  color: var(--text-tertiary);
+}
+
+.bf-finance-val {
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--text-primary);
+  font-variant-numeric: tabular-nums;
+}
+
+.bf-finance-val--brand {
+  color: var(--brand-primary);
+}
+
+.bf-booking-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-2);
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--border-subtle);
+  flex-wrap: wrap;
+}
+
+.bf-booking-actions .btn-sm {
+  min-height: 44px;
+}
+
+/* Voucher Wallet Ticket Cards */
+.bf-vouchers-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+  gap: var(--space-5);
+}
+
+.bf-voucher-ticket {
+  display: grid;
+  grid-template-columns: 76px minmax(0, 1fr);
+  background: var(--bg-surface);
+  border: 1px solid var(--border-gold);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  box-shadow: var(--shadow-xs);
+}
+
+.bf-voucher-ticket.is-used {
+  border-color: var(--border-subtle);
+  opacity: 0.72;
+}
+
+.bf-voucher-stub {
+  background: var(--accent-warm-soft);
+  border-right: 1px dashed var(--border-gold);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  color: var(--accent-warm);
+  padding: var(--space-3);
+}
+
+.bf-voucher-stub-text {
+  font-family: var(--font-mono);
+  font-size: 0.65rem;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.bf-voucher-body {
+  padding: var(--space-4) var(--space-5);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.bf-voucher-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.bf-voucher-code {
+  font-family: var(--font-mono);
+  font-size: 1.08rem;
+  font-weight: 600;
+  color: var(--brand-primary);
+  letter-spacing: 0.05em;
+}
+
+.bf-voucher-value {
+  font-family: var(--font-serif);
+  font-size: 1.15rem;
+  font-weight: 700;
+  color: var(--text-primary);
+  font-variant-numeric: tabular-nums;
+}
+
+.bf-voucher-desc {
+  font-size: 0.82rem;
+  color: var(--text-secondary);
+  line-height: 1.45;
+}
+
+.bf-voucher-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+  padding-top: var(--space-2);
+  border-top: 1px solid var(--border-subtle);
+  flex-wrap: wrap;
+}
+
+.bf-voucher-expiry {
+  font-size: 0.76rem;
+  color: var(--text-tertiary);
+  font-variant-numeric: tabular-nums;
+}
+
+/* --------------------------------------------------------------------------
+   10. Scoped Modal Enhancements (Reschedule, Cancel, VNPay, Confirm Proofing)
+   -------------------------------------------------------------------------- */
+.bf-modal-card {
+  padding: var(--space-8);
+  max-width: 540px;
+}
+
+.bf-modal-close {
+  position: absolute;
+  top: var(--space-4);
+  right: var(--space-4);
+  width: 44px;
+  height: 44px;
+  border-radius: var(--radius-full);
+  background: var(--bg-surface-subtle);
+  color: var(--text-secondary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: background-color var(--duration-fast) var(--ease-out),
+    color var(--duration-fast) var(--ease-out);
+}
+
+.bf-modal-close:hover {
+  background: var(--bg-surface-hover);
+  color: var(--text-primary);
+}
+
+.bf-modal-title {
+  font-family: var(--font-serif);
+  font-size: 1.45rem;
+  color: var(--text-primary);
+  padding-right: var(--space-10);
+  margin-bottom: var(--space-2);
+}
+
+.bf-modal-title--danger {
+  color: var(--status-danger);
+}
+
+.bf-modal-desc {
+  font-size: 0.89rem;
+  color: var(--text-secondary);
+  line-height: 1.55;
+  margin-bottom: var(--space-5);
+}
+
+.bf-choice-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin-top: var(--space-2);
+}
+
+.bf-choice-card {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  background: var(--bg-canvas);
+  border: 1px solid var(--border-medium);
+  border-radius: var(--radius-md);
+  cursor: pointer;
+  transition: border-color var(--duration-fast) var(--ease-out),
+    background-color var(--duration-fast) var(--ease-out);
+}
+
+.bf-choice-card:hover {
+  border-color: var(--border-strong);
+}
+
+.bf-choice-card.is-selected {
+  background: var(--brand-primary-soft);
+  border-color: var(--brand-primary);
+}
+
+.bf-choice-card input[type='radio'] {
+  margin-top: 4px;
+  width: 18px;
+  height: 18px;
+  accent-color: var(--brand-primary);
+  flex-shrink: 0;
+}
+
+.bf-choice-title {
+  font-size: 0.92rem;
+  font-weight: 600;
+  color: var(--text-primary);
+  display: block;
+}
+
+.bf-choice-sub {
+  font-size: 0.81rem;
+  color: var(--text-secondary);
+  display: block;
+  margin-top: 2px;
+}
+
+.bf-modal-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-3);
+  margin-top: var(--space-6);
+  flex-wrap: wrap;
+}
+
+/* --------------------------------------------------------------------------
+   11. AlbumsView — Lightroom-Inspired Client Photo Proofing Gallery
+   -------------------------------------------------------------------------- */
+.bf-proofing-toolbar {
+  position: sticky;
+  top: calc(var(--navbar-height) + var(--space-3));
+  z-index: var(--z-sticky);
+  background: var(--bg-glass);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid var(--border-gold);
+  border-radius: var(--radius-md);
+  padding: var(--space-4) var(--space-5);
+  margin-bottom: var(--space-6);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  box-shadow: var(--shadow-sm);
+  flex-wrap: wrap;
+}
+
+.bf-quota-group {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  flex-wrap: wrap;
+}
+
+.bf-quota-meter {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 210px;
+}
+
+.bf-quota-text {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-3);
+  font-size: 0.88rem;
+  color: var(--text-secondary);
+}
+
+.bf-quota-count {
+  font-family: var(--font-mono);
+  font-size: 0.94rem;
+  font-weight: 600;
+  color: var(--brand-primary);
+  font-variant-numeric: tabular-nums;
+}
+
+.bf-quota-track {
+  height: 6px;
+  width: 100%;
+  background: var(--bg-surface-subtle);
+  border-radius: var(--radius-full);
+  overflow: hidden;
+}
+
+.bf-quota-fill {
+  height: 100%;
+  background: var(--brand-primary);
+  border-radius: var(--radius-full);
+  transition: width var(--duration-base) var(--ease-out);
+}
+
+.bf-quota-fill--excess {
+  background: var(--status-warning);
+}
+
+.bf-excess-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: var(--radius-full);
+  background: var(--status-warning-bg);
+  border: 1px solid var(--status-warning-border);
+  color: var(--status-warning);
+  font-size: 0.81rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.bf-proofing-controls {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+}
+
+.bf-density-toggle {
+  display: inline-flex;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-medium);
+  border-radius: var(--radius-sm);
+  padding: 2px;
+}
+
+.bf-density-btn {
+  width: 44px;
+  height: 44px;
+  border-radius: var(--radius-xs);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text-tertiary);
+  transition: background-color var(--duration-fast) var(--ease-out),
+    color var(--duration-fast) var(--ease-out);
+}
+
+.bf-density-btn.is-active {
+  background: var(--brand-primary-soft);
+  color: var(--brand-primary);
+}
+
+/* Contact-Sheet Photo Grid */
+.bf-contact-sheet {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(255px, 1fr));
+  gap: var(--space-5);
+}
+
+.bf-contact-sheet--large {
+  grid-template-columns: repeat(auto-fill, minmax(330px, 1fr));
+}
+
+.bf-proof-card {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  transition: border-color var(--duration-base) var(--ease-out),
+    box-shadow var(--duration-base) var(--ease-out);
+}
+
+.bf-proof-card:hover {
+  border-color: var(--border-strong);
+}
+
+.bf-proof-card.is-selected {
+  border-color: var(--brand-primary);
+  box-shadow: 0 0 0 2px var(--brand-primary), var(--shadow-sm);
+}
+
+.bf-proof-frame {
+  position: relative;
+  aspect-ratio: 4 / 5;
+  background: var(--bg-surface-subtle);
+  overflow: hidden;
+}
+
+.bf-proof-frame img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  cursor: zoom-in;
+}
+
+.bf-frame-number {
+  position: absolute;
+  top: var(--space-3);
+  left: var(--space-3);
+  padding: 3px 9px;
+  border-radius: var(--radius-xs);
+  background: var(--bg-darkroom);
+  color: var(--text-on-dark);
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  font-variant-numeric: tabular-nums;
+}
+
+.bf-proof-zoom-btn {
+  position: absolute;
+  top: var(--space-2);
+  right: var(--space-2);
+  width: 44px;
+  height: 44px;
+  border-radius: var(--radius-full);
+  background: var(--bg-glass);
+  border: 1px solid var(--border-subtle);
+  color: var(--text-primary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: var(--shadow-xs);
+  transition: background-color var(--duration-fast) var(--ease-out),
+    transform var(--duration-fast) var(--ease-out);
+}
+
+.bf-proof-zoom-btn:hover {
+  background: var(--bg-surface);
+  transform: scale(1.04);
+}
+
+.bf-proof-select-btn {
+  position: absolute;
+  bottom: var(--space-3);
+  right: var(--space-3);
+  min-width: 44px;
+  height: 44px;
+  padding: 0 14px;
+  border-radius: var(--radius-full);
+  background: var(--bg-glass);
+  border: 1.5px solid var(--brand-primary);
+  color: var(--brand-primary);
+  font-size: 0.82rem;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  box-shadow: var(--shadow-sm);
+  transition: background-color var(--duration-fast) var(--ease-out),
+    color var(--duration-fast) var(--ease-out);
+}
+
+.bf-proof-select-btn:hover {
+  background: var(--bg-surface);
+}
+
+.bf-proof-select-btn.is-active {
+  background: var(--brand-primary);
+  color: var(--text-on-dark);
+}
+
+.bf-proof-caption {
+  padding: var(--space-3) var(--space-4);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  background: var(--bg-surface);
+}
+
+.bf-proof-meta-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  min-height: 22px;
+}
+
+.bf-proof-status {
+  font-size: 0.76rem;
+  font-weight: 600;
+  color: var(--text-tertiary);
+}
+
+.bf-proof-status--picked {
+  color: var(--brand-primary);
+}
+
+.bf-note-saved {
+  font-size: 0.73rem;
+  color: var(--status-success);
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.bf-note-input-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.bf-note-icon {
+  position: absolute;
+  left: 11px;
+  color: var(--text-tertiary);
+  pointer-events: none;
+}
+
+.bf-note-input {
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 12px 8px 34px;
+  background: var(--bg-canvas);
+  border: 1px solid var(--border-medium);
+  border-radius: var(--radius-sm);
+  color: var(--text-primary);
+  font-size: 0.86rem;
+  transition: border-color var(--duration-fast) var(--ease-out),
+    background-color var(--duration-fast) var(--ease-out);
+}
+
+.bf-note-input:focus {
+  background: var(--bg-surface);
+  border-color: var(--brand-primary);
+}
+
+.bf-locked-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  padding: 8px 10px;
+  background: var(--bg-canvas);
+  border-radius: var(--radius-xs);
+  font-size: 0.82rem;
+  color: var(--text-secondary);
+}
+
+.bf-locked-note svg {
+  color: var(--accent-warm);
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+/* Darkroom Loupe Lightbox */
+.bf-darkroom-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-modal);
+  background: rgba(27, 25, 23, 0.94);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: var(--space-4);
+}
+
+.bf-darkroom-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  color: var(--text-on-dark);
+}
+
+.bf-darkroom-counter {
+  font-family: var(--font-mono);
+  font-size: 0.88rem;
+  color: var(--text-on-dark-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.bf-darkroom-icon-btn {
+  width: 44px;
+  height: 44px;
+  border-radius: var(--radius-full);
+  background: var(--bg-darkroom-elevated);
+  border: 1px solid rgba(250, 247, 242, 0.16);
+  color: var(--text-on-dark);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: background-color var(--duration-fast) var(--ease-out);
+}
+
+.bf-darkroom-icon-btn:hover:not(:disabled) {
+  background: rgba(250, 247, 242, 0.18);
+}
+
+.bf-darkroom-icon-btn:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
+.bf-darkroom-stage {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-4);
+  padding: var(--space-3) 0;
+}
+
+.bf-darkroom-img {
+  max-height: 74dvh;
+  max-width: min(100%, 1080px);
+  object-fit: contain;
+  border-radius: var(--radius-sm);
+  box-shadow: var(--shadow-lg);
+}
+
+.bf-darkroom-dock {
+  max-width: 820px;
+  width: 100%;
+  margin: 0 auto;
+  background: var(--bg-darkroom-elevated);
+  border: 1px solid rgba(250, 247, 242, 0.14);
+  border-radius: var(--radius-md);
+  padding: var(--space-3) var(--space-4);
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+}
+
+.bf-darkroom-note {
+  flex: 1;
+  min-width: 200px;
+  min-height: 44px;
+  padding: 8px 14px;
+  border-radius: var(--radius-sm);
+  border: 1px solid rgba(250, 247, 242, 0.22);
+  background: var(--bg-darkroom);
+  color: var(--text-on-dark);
+  font-size: 0.9rem;
+}
+
+.bf-darkroom-note::placeholder {
+  color: var(--text-on-dark-muted);
+}
+
+/* --------------------------------------------------------------------------
+   12. Responsive Breakpoints & Reduced Motion
+   -------------------------------------------------------------------------- */
+@media (max-width: 1024px) {
+  .bf-workspace {
+    grid-template-columns: 1fr;
+  }
+
+  .bf-aside-col {
+    position: static;
+  }
+}
+
+@media (max-width: 768px) {
+  .bf-page {
+    padding-top: var(--space-6);
+    padding-bottom: var(--space-16);
+  }
+
+  .bf-stepper {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .bf-panel {
+    padding: var(--space-5);
+  }
+
+  .bf-form-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .bf-checkout-sheet {
+    padding: var(--space-6) var(--space-5);
+  }
+
+  .bf-bookings-grid,
+  .bf-vouchers-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .bf-proofing-toolbar {
+    top: var(--navbar-height);
+    padding: var(--space-3) var(--space-4);
+  }
+
+  .bf-note-input {
+    font-size: 1rem;
+  }
+}
+
+@media (max-width: 480px) {
+  .bf-stepper {
+    grid-template-columns: 1fr 1fr;
+    gap: var(--space-2);
+    padding: var(--space-2);
+  }
+
+  .bf-step-trigger {
+    padding: var(--space-2);
+    gap: var(--space-2);
+  }
+
+  .bf-step-kicker {
+    display: none;
+  }
+
+  .bf-step-name {
+    font-size: 0.8rem;
+  }
+
+  .bf-addon-row {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .bf-qty-control {
+    align-self: flex-end;
+  }
+
+  .bf-ledger-row {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
+  }
+
+  .bf-ledger-val {
+    text-align: left;
+  }
+
+  .bf-finance-band {
+    grid-template-columns: 1fr;
+  }
+
+  .bf-darkroom-stage {
+    gap: var(--space-2);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bf-concept-card,
+  .bf-concept-media img,
+  .bf-pkg-card,
+  .bf-slot-card,
+  .bf-booking-card,
+  .bf-proof-card,
+  .bf-proof-zoom-btn,
+  .bf-quota-fill {
+    transition: none !important;
+    transform: none !important;
+  }
+}
+
+/* Proofing Before/After & Payment Lock Notice */
+.bf-payment-lock-banner {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 16px;
+  margin-bottom: var(--space-5, 20px);
+  border-radius: var(--radius-md, 12px);
+  background: rgba(154, 99, 50, 0.1);
+  border: 1px solid rgba(154, 99, 50, 0.32);
+  color: var(--text-primary);
+  font-size: 0.88rem;
+  line-height: 1.5;
+}
+
+.bf-proof-compare-btn {
+  position: absolute;
+  bottom: 12px;
+  left: 12px;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 11px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  background: rgba(18, 23, 17, 0.8);
+  color: #fff;
+  font-size: 0.76rem;
+  font-weight: 500;
+  cursor: pointer;
+  backdrop-filter: blur(6px);
+  transition: background 150ms ease;
+}
+
+.bf-proof-compare-btn:hover {
+  background: rgba(18, 23, 17, 0.96);
+}

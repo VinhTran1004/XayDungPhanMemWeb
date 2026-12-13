@@ -76,6 +76,18 @@ export const authApi = {
     body: JSON.stringify(userData),
   }),
 
+  // POST /api/auth/google - Đăng nhập / tự động đăng ký bằng Google ID Token
+  googleLogin: (credential) => request('/auth/google', {
+    method: 'POST',
+    body: JSON.stringify({ credential }),
+  }),
+
+  // POST /api/auth/facebook - Đăng nhập / tự động đăng ký bằng Facebook OAuth Code
+  facebookLogin: (code, redirectUri) => request('/auth/facebook', {
+    method: 'POST',
+    body: JSON.stringify({ code, redirect_uri: redirectUri }),
+  }),
+
   // GET /api/auth/me - Lấy thông tin tài khoản đang đăng nhập từ JWT Token
   getMe: () => request('/auth/me'),
 };
@@ -179,32 +191,29 @@ export const bookingApi = {
 };
 
 // =========================================================================================
-// 4. NHÓM API CỔNG DUYỆT ẢNH TRỰC TUYẾN (CLIENT PROOFING)
+// 3B. NHÓM API CỔNG THANH TOÁN VNPAY
 // =========================================================================================
-export const albumApi = {
-  // GET /api/albums/my-albums - Lấy danh sách các album ảnh của khách hàng
-  getMyAlbums: () => request('/albums/my-albums'),
-
-  // GET /api/albums/:donDatLichId - Lấy chi tiết album ảnh thô & ảnh hoàn thiện theo ID đơn
-  getAlbumByBookingId: (donDatLichId) => request(`/albums/${donDatLichId}`),
-
-  // PATCH /api/albums/:albumId/photos/:photoId - Tick chọn/bỏ chọn ảnh & lưu ghi chú chỉnh sửa photoshop
-  updatePhotoSelection: (albumId, photoId, data) => request(`/albums/${albumId}/photos/${photoId}`, {
-    method: 'PATCH',
-    body: JSON.stringify(data),
-  }),
-
-  // POST /api/albums/:albumId/submit - Khách chốt danh sách chọn ảnh gửi thợ photoshop (khóa sửa)
-  submitAlbum: (albumId) => request(`/albums/${albumId}/submit`, {
+export const paymentApi = {
+  // POST /api/payments/vnpay/create - Khởi tạo link thanh toán cọc 30% qua VNPay
+  createVNPayUrl: (bookingId, options = {}) => request('/payments/vnpay/create', {
     method: 'POST',
+    body: JSON.stringify({
+      booking_id: bookingId,
+      return_url: options.return_url || `${window.location.origin}/`,
+      bank_code: options.bank_code || undefined,
+      locale: options.locale || 'vn',
+    }),
   }),
 
-  // GET /api/albums/:albumId/download - Nhận link tải toàn bộ ảnh hoàn thiện chất lượng cao
-  getDownloadUrls: (albumId) => request(`/albums/${albumId}/download`),
+  // GET /api/payments/vnpay/return?... - Xác thực chữ ký & kết quả giao dịch khi VNPay redirect về
+  verifyVNPayReturn: (rawQueryString) => {
+    const cleanQuery = String(rawQueryString || '').replace(/^\?/, '');
+    return request(`/payments/vnpay/return?${cleanQuery}`);
+  },
 };
 
 // =========================================================================================
-// 5. NHÓM API QUẢN TRỊ VIÊN STUDIO (ADMIN DASHBOARD TOÀN DIỆN CRUD)
+// 4. NHÓM API QUẢN TRỊ VIÊN STUDIO (ADMIN DASHBOARD TOÀN DIỆN CRUD)
 // =========================================================================================
 export const adminApi = {
   // --- Thống kê, Nhật ký hoạt động & Lịch sử thanh toán ---
@@ -296,33 +305,16 @@ export const adminApi = {
     method: 'DELETE',
   }),
 
-  // --- CRUD Album & Cổng duyệt ảnh (/api/admin/albums) ---
-  getAlbums: () => request('/admin/albums'),
-  getAlbumDetail: (id) => request(`/admin/albums/${id}`),
-  createAlbum: (data) => request('/admin/albums', {
-    method: 'POST',
-    body: JSON.stringify(data),
-  }),
-  updateAlbum: (id, data) => request(`/admin/albums/${id}`, {
-    method: 'PATCH',
-    body: JSON.stringify(data),
-  }),
-  deleteAlbum: (id) => request(`/admin/albums/${id}`, {
-    method: 'DELETE',
-  }),
-  deleteAlbumPhoto: (albumId, photoId) => request(`/admin/albums/${albumId}/photos/${photoId}`, {
-    method: 'DELETE',
-  }),
-
-  uploadRawPhotos: (donDatLichId, data) => request(`/admin/albums/${donDatLichId}/raw-photos`, {
-    method: 'POST',
-    body: data instanceof FormData ? data : JSON.stringify(data),
-  }),
-
-  uploadFinalPhotos: (albumId, data) => request(`/admin/albums/${albumId}/final-photos`, {
-    method: 'POST',
-    body: data instanceof FormData ? data : JSON.stringify(data),
-  }),
+  // POST /api/admin/upload-image - Tải 1 ảnh từ máy tính lên Supabase Storage (Concept, danh mục...)
+  uploadImage: (file, folder = 'concepts') => {
+    const formData = new FormData();
+    formData.append('image', file);
+    formData.append('folder', folder);
+    return request('/admin/upload-image', {
+      method: 'POST',
+      body: formData,
+    });
+  },
 
   // --- CRUD Voucher (/api/admin/vouchers) ---
   getVouchers: (params = {}) => {

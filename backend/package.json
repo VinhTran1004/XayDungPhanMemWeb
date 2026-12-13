@@ -5,7 +5,8 @@
   "main": "server.js",
   "scripts": {
     "start": "node server.js",
-    "dev": "node --watch server.js"
+    "dev": "node --watch server.js",
+    "clear:bookings": "node scripts/clearBookings.js"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.119.0",

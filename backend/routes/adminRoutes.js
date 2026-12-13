@@ -10,8 +10,6 @@ const {
   assignPhotographer,
   updateBookingStatus,
   confirmFinalPayment,
-  uploadRawPhotos,
-  uploadFinalPhotos,
   listAdminPayments,
   deleteAdminPayment,
   getActivityLogs,
@@ -28,16 +26,11 @@ const {
   createUser,
   updateUser,
   deleteUser,
-  listAdminAlbums,
-  getAdminAlbumDetail,
-  createAdminAlbum,
-  updateAdminAlbum,
-  deleteAdminAlbum,
-  deleteAdminAlbumPhoto,
   listAdminVouchers,
   createAdminVoucher,
   updateAdminVoucher,
   deleteAdminVoucher,
+  uploadAdminImage,
 } = require('../controllers/adminCrudController');
 const { authenticate, requireRole } = require('../middlewares/authMiddleware');
 const { uploadPhotos } = require('../middlewares/uploadMiddleware');
@@ -94,27 +87,17 @@ router.patch('/photographers/:id', updateUser);
 router.put('/photographers/:id', updateUser);
 router.delete('/photographers/:id', deleteUser);
 
-// --- 4. CRUD ALBUM & QUẢN LÝ ẢNH DUYỆT (/api/admin/albums) ---
-router.get('/albums', listAdminAlbums);
-router.post('/albums', createAdminAlbum);
-router.get('/albums/:id', getAdminAlbumDetail);
-router.patch('/albums/:id', updateAdminAlbum);
-router.put('/albums/:id', updateAdminAlbum);
-router.delete('/albums/:id', deleteAdminAlbum);
-
-// Upload ảnh thô, ảnh hoàn thiện và xóa từng tấm ảnh lẻ trong album
-router.post('/albums/:donDatLichId/raw-photos', uploadPhotos.array('photos', 100), uploadRawPhotos);
-router.post('/albums/:albumId/final-photos', uploadPhotos.array('photos', 100), uploadFinalPhotos);
-router.delete('/albums/:albumId/photos/:photoId', deleteAdminAlbumPhoto);
-
-// --- 5. CRUD VOUCHER (/api/admin/vouchers) ---
+// --- 4. CRUD VOUCHER (/api/admin/vouchers) ---
 router.get('/vouchers', listAdminVouchers);
 router.post('/vouchers', createAdminVoucher);
 router.patch('/vouchers/:id', updateAdminVoucher);
 router.put('/vouchers/:id', updateAdminVoucher);
 router.delete('/vouchers/:id', deleteAdminVoucher);
 
-// --- 6. CRUD DANH MỤC SẢN PHẨM (/api/admin/catalog/:resource) ---
+// --- 6. UPLOAD ẢNH TỪ MÁY TÍNH CHO CONCEPT / DANH MỤC ---
+router.post('/upload-image', uploadPhotos.single('image'), uploadAdminImage);
+
+// --- 7. CRUD DANH MỤC SẢN PHẨM (/api/admin/catalog/:resource) ---
 // `resource` hỗ trợ: categories | concepts | packages | addons | rooms | time-slots
 router.get('/catalog/:resource', listCatalogItems);
 router.post('/catalog/:resource', createCatalogItem);

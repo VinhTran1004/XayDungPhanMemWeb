@@ -4,8 +4,9 @@ const supabase = require('../config/supabase');
 const { AppError } = require('../utils/response');
 
 const BUCKET_NAME = process.env.SUPABASE_STORAGE_BUCKET || 'studio-albums';
+const PUBLIC_BUCKET_NAME = process.env.SUPABASE_PUBLIC_BUCKET || 'studio-public';
 
-const isHttpUrl = (value) => typeof value === 'string' && /^https?:\/\//i.test(value);
+const isHttpUrl = (value) => typeof value === 'string' && (/^https?:\/\//i.test(value) || value.startsWith('/'));
 
 /**
  * Upload a file buffer to the private Supabase Storage bucket and return its storage path.
@@ -73,10 +74,74 @@ const deleteFromStorage = async (pathsOrUrls) => {
   await supabase.storage.from(BUCKET_NAME).remove(storagePaths);
 };
 
+/**
+ * Upload a public image (e.g. concept cover) to Supabase Storage and return a directly usable URL.
+ * Auto-creates the public bucket if needed, and falls back to a long-lived signed URL in BUCKET_NAME if public bucket creation is restricted.
+ */
+const uploadPublicImageToStorage = async ({ buffer, originalName, mimeType, folder = 'concepts' }) => {
+  const safeFolder = String(folder || 'concepts').replace(/[^a-zA-Z0-9_-]/g, '') || 'concepts';
+  const ext = path.extname(originalName || '').toLowerCase() || '.jpg';
+  const uniqueName = `${Date.now()}-${crypto.randomBytes(4).toString('hex')}${ext}`;
+  const storagePath = `${safeFolder}/${uniqueName}`;
+  const contentType = mimeType || 'image/jpeg';
+
+  let { error: pubErr } = await supabase.storage
+    .from(PUBLIC_BUCKET_NAME)
+    .upload(storagePath, buffer, { contentType, upsert: false });
+
+  if (pubErr && /bucket.*not found|not found/i.test(String(pubErr.message || ''))) {
+    const { error: createErr } = await supabase.storage.createBucket(PUBLIC_BUCKET_NAME, {
+      public: true,
+    });
+    if (!createErr || /already exists/i.test(String(createErr.message || ''))) {
+      const retry = await supabase.storage
+        .from(PUBLIC_BUCKET_NAME)
+        .upload(storagePath, buffer, { contentType, upsert: false });
+      pubErr = retry.error;
+    }
+  }
+
+  if (!pubErr) {
+    const { data: pubData } = supabase.storage.from(PUBLIC_BUCKET_NAME).getPublicUrl(storagePath);
+    if (pubData?.publicUrl) {
+      return { url: pubData.publicUrl, path: storagePath, bucket: PUBLIC_BUCKET_NAME };
+    }
+  }
+
+  // Fallback: upload to existing studio bucket and create a 1-year signed URL
+  const { error: fallbackErr } = await supabase.storage
+    .from(BUCKET_NAME)
+    .upload(storagePath, buffer, { contentType, upsert: false });
+
+  if (fallbackErr) {
+    throw new AppError(
+      `Lỗi upload ảnh lên Supabase Storage: ${fallbackErr.message}`,
+      500,
+      'STORAGE_UPLOAD_FAILED'
+    );
+  }
+
+  const { data: signedData, error: signErr } = await supabase.storage
+    .from(BUCKET_NAME)
+    .createSignedUrl(storagePath, 60 * 60 * 24 * 365);
+
+  if (signErr || !signedData?.signedUrl) {
+    throw new AppError(
+      `Lỗi tạo đường dẫn ảnh sau khi upload: ${signErr?.message || 'Không xác định'}`,
+      500,
+      'SIGNED_URL_FAILED'
+    );
+  }
+
+  return { url: signedData.signedUrl, path: storagePath, bucket: BUCKET_NAME };
+};
+
 module.exports = {
   BUCKET_NAME,
+  PUBLIC_BUCKET_NAME,
   isHttpUrl,
   uploadBufferToStorage,
+  uploadPublicImageToStorage,
   resolveStorageUrls,
   deleteFromStorage,
 };

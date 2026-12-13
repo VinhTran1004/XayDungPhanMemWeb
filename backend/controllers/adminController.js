@@ -2,9 +2,13 @@ const crypto = require('crypto');
 const { z } = require('zod');
 const supabase = require('../config/supabase');
 const { AppError, sendSuccess } = require('../utils/response');
-const { ACTIVE_BOOKING_STATUSES, releaseExpiredHolds, assertSlotAvailable } = require('../services/slotService');
+const {
+  ACTIVE_BOOKING_STATUSES,
+  HOLDING_DURATION_MS,
+  releaseExpiredHolds,
+  assertSlotAvailable,
+} = require('../services/slotService');
 const { calculateBookingPricing } = require('../services/pricingService');
-const { uploadBufferToStorage, resolveStorageUrls } = require('../services/storageService');
 
 const BOOKING_STATUS_ENUM = [
   'cho_thanh_toan_coc',
@@ -128,10 +132,9 @@ const getAdminBookingDetail = async (req, res, next) => {
   try {
     const bookingId = parsePositiveId(req.params.id, 'ID đơn đặt lịch');
 
-    const [{ data: booking, error: bErr }, { data: payments }, { data: album }] = await Promise.all([
+    const [{ data: booking, error: bErr }, { data: payments }] = await Promise.all([
       supabase.from('don_dat_lich').select(ADMIN_BOOKING_SELECT).eq('id', bookingId).maybeSingle(),
       supabase.from('lich_su_thanh_toan').select('*').eq('don_dat_lich_id', bookingId).order('ngay_thanh_toan'),
-      supabase.from('album').select('*').eq('don_dat_lich_id', bookingId).maybeSingle(),
     ]);
 
     if (bErr) throw new AppError(bErr.message, 500, 'DATABASE_ERROR');
@@ -142,7 +145,6 @@ const getAdminBookingDetail = async (req, res, next) => {
       data: {
         ...attachBookingCompatFields(booking),
         lich_su_thanh_toan: payments || [],
-        album: album || null,
       },
     });
   } catch (err) {
@@ -210,6 +212,7 @@ const createAdminBooking = async (req, res, next) => {
           tien_con_lai: pricing.tien_con_lai,
           trang_thai_don: isDeposited ? 'da_coc' : 'cho_thanh_toan_coc',
           trang_thai_thanh_toan: isDeposited ? 'da_thanh_toan_coc' : 'chua_thanh_toan',
+          thoi_gian_het_han_giu_cho: isDeposited ? null : new Date(Date.now() + HOLDING_DURATION_MS).toISOString(),
           ghi_chu_khach_hang: parsed.ghi_chu_khach_hang || null,
           ghi_chu_noi_bo: parsed.ghi_chu_noi_bo || 'Đơn tạo trực tiếp bởi Quản trị viên',
         },
@@ -637,262 +640,7 @@ const confirmFinalPayment = async (req, res, next) => {
 };
 
 // ============================================================================
-// 2. UPLOAD ẢNH ALBUM (/raw-photos & /final-photos)
-// ============================================================================
-
-/**
- * POST /api/admin/albums/:donDatLichId/raw-photos
- */
-const uploadRawPhotos = async (req, res, next) => {
-  try {
-    const donDatLichId = parsePositiveId(req.params.donDatLichId, 'ID đơn đặt lịch');
-
-    const { data: booking, error: bErr } = await supabase
-      .from('don_dat_lich')
-      .select(`
-        id,
-        ma_don,
-        khach_hang_id,
-        goi_dich_vu:goi_dich_vu_id ( id, ten_goi, so_anh_chinh_sua ),
-        khach_hang:nguoi_dung!khach_hang_id ( id, ho_ten ),
-        concept:concept_id ( id, ten_concept )
-      `)
-      .eq('id', donDatLichId)
-      .maybeSingle();
-
-    if (bErr) throw new AppError(bErr.message, 500, 'DATABASE_ERROR');
-    if (!booking) throw new AppError('Không tìm thấy đơn đặt lịch', 404, 'BOOKING_NOT_FOUND');
-
-    const files = Array.isArray(req.files) ? req.files : [];
-    const bodyUrls = Array.isArray(req.body?.photo_urls)
-      ? req.body.photo_urls.filter((u) => typeof u === 'string' && u.trim())
-      : [];
-
-    if (files.length === 0 && bodyUrls.length === 0) {
-      throw new AppError('Vui lòng tải lên ít nhất 1 file ảnh hoặc truyền danh sách photo_urls', 400, 'NO_FILES_PROVIDED');
-    }
-
-    let { data: album, error: aFindErr } = await supabase
-      .from('album')
-      .select('*')
-      .eq('don_dat_lich_id', booking.id)
-      .maybeSingle();
-
-    if (aFindErr) throw new AppError(aFindErr.message, 500, 'DATABASE_ERROR');
-
-    if (!album) {
-      const defaultTitle =
-        req.body?.tieu_de ||
-        `Album ${booking.concept?.ten_concept || booking.ma_don} - ${booking.khach_hang?.ho_ten || 'Khách hàng'}`;
-
-      const { data: createdAlbum, error: aCreateErr } = await supabase
-        .from('album')
-        .insert([
-          {
-            don_dat_lich_id: booking.id,
-            tieu_de: defaultTitle,
-            tong_so_anh_tho: 0,
-            so_anh_toi_da_duoc_chon: booking.goi_dich_vu?.so_anh_chinh_sua || 10,
-            so_anh_da_chon: 0,
-            trang_thai_album: 'cho_khach_duyet',
-          },
-        ])
-        .select('*')
-        .single();
-
-      if (aCreateErr) throw new AppError(aCreateErr.message, 500, 'DATABASE_ERROR');
-      album = createdAlbum;
-    }
-
-    const uploadedPaths = [];
-    for (const file of files) {
-      const storagePath = await uploadBufferToStorage({
-        buffer: file.buffer,
-        originalName: file.originalname,
-        mimeType: file.mimetype,
-        folder: `albums/${booking.ma_don}/raw`,
-      });
-      uploadedPaths.push(storagePath);
-    }
-
-    const allPaths = [...uploadedPaths, ...bodyUrls.map((u) => u.trim())];
-    const rowsToInsert = allPaths.map((p) => ({
-      album_id: album.id,
-      duong_dan_anh_tho: p,
-      duoc_chon: false,
-    }));
-
-    const { data: insertedPhotos, error: pInsertErr } = await supabase
-      .from('anh_album')
-      .insert(rowsToInsert)
-      .select('*');
-
-    if (pInsertErr) throw new AppError(pInsertErr.message, 500, 'DATABASE_ERROR');
-
-    const { count: totalRawCount } = await supabase
-      .from('anh_album')
-      .select('id', { count: 'exact', head: true })
-      .eq('album_id', album.id);
-
-    const { data: updatedAlbum } = await supabase
-      .from('album')
-      .update({ tong_so_anh_tho: totalRawCount || allPaths.length })
-      .eq('id', album.id)
-      .select('*')
-      .single();
-
-    await supabase.from('don_dat_lich').update({ trang_thai_don: 'cho_chon_anh' }).eq('id', booking.id);
-
-    const previewUrls = await resolveStorageUrls(allPaths);
-
-    return sendSuccess(res, {
-      statusCode: 201,
-      message: `Đã tải lên ${allPaths.length} ảnh thô và mở cổng duyệt ảnh cho khách`,
-      data: {
-        album: updatedAlbum,
-        anh_moi: (insertedPhotos || []).map((p, idx) => ({ ...p, url_anh_tho: previewUrls[idx] })),
-      },
-    });
-  } catch (err) {
-    return next(err);
-  }
-};
-
-/**
- * POST /api/admin/albums/:albumId/final-photos
- */
-const uploadFinalPhotos = async (req, res, next) => {
-  try {
-    const albumId = parsePositiveId(req.params.albumId, 'ID album');
-
-    const { data: album, error: aErr } = await supabase
-      .from('album')
-      .select('*, don_dat_lich:don_dat_lich_id ( id, ma_don )')
-      .eq('id', albumId)
-      .maybeSingle();
-
-    if (aErr) throw new AppError(aErr.message, 500, 'DATABASE_ERROR');
-    if (!album) throw new AppError('Không tìm thấy album', 404, 'ALBUM_NOT_FOUND');
-
-    const { data: selectedPhotos, error: sErr } = await supabase
-      .from('anh_album')
-      .select('*')
-      .eq('album_id', album.id)
-      .eq('duoc_chon', true)
-      .order('id', { ascending: true });
-
-    if (sErr) throw new AppError(sErr.message, 500, 'DATABASE_ERROR');
-
-    const files = Array.isArray(req.files) ? req.files : [];
-    const itemsFromBody = Array.isArray(req.body?.items) ? req.body.items : [];
-    const urlsFromBody = Array.isArray(req.body?.photo_urls)
-      ? req.body.photo_urls.filter((u) => typeof u === 'string' && u.trim())
-      : [];
-
-    if (files.length === 0 && itemsFromBody.length === 0 && urlsFromBody.length === 0) {
-      throw new AppError('Vui lòng cung cấp ảnh hoàn thiện để bàn giao', 400, 'NO_FILES_PROVIDED');
-    }
-
-    let explicitPhotoIds = [];
-    if (req.body?.anh_album_ids) {
-      explicitPhotoIds = Array.isArray(req.body.anh_album_ids)
-        ? req.body.anh_album_ids.map(Number)
-        : JSON.parse(req.body.anh_album_ids).map(Number);
-    }
-
-    const updatedRows = [];
-
-    if (files.length > 0) {
-      const folder = `albums/${album.don_dat_lich?.ma_don || album.id}/final`;
-      for (let i = 0; i < files.length; i += 1) {
-        const storagePath = await uploadBufferToStorage({
-          buffer: files[i].buffer,
-          originalName: files[i].originalname,
-          mimeType: files[i].mimetype,
-          folder,
-        });
-
-        const targetPhotoId = explicitPhotoIds[i] || selectedPhotos?.[i]?.id;
-        if (targetPhotoId) {
-          const { data: row, error: upErr } = await supabase
-            .from('anh_album')
-            .update({ duong_dan_anh_hoan_thien: storagePath })
-            .eq('id', targetPhotoId)
-            .eq('album_id', album.id)
-            .select('*')
-            .single();
-          if (upErr) throw new AppError(upErr.message, 500, 'DATABASE_ERROR');
-          updatedRows.push(row);
-        } else {
-          const { data: row, error: insErr } = await supabase
-            .from('anh_album')
-            .insert([
-              {
-                album_id: album.id,
-                duong_dan_anh_tho: storagePath,
-                duong_dan_anh_hoan_thien: storagePath,
-                duoc_chon: true,
-              },
-            ])
-            .select('*')
-            .single();
-          if (insErr) throw new AppError(insErr.message, 500, 'DATABASE_ERROR');
-          updatedRows.push(row);
-        }
-      }
-    }
-
-    for (const item of itemsFromBody) {
-      const { data: row, error: upErr } = await supabase
-        .from('anh_album')
-        .update({ duong_dan_anh_hoan_thien: String(item.url).trim() })
-        .eq('id', Number(item.anh_album_id))
-        .eq('album_id', album.id)
-        .select('*')
-        .single();
-      if (upErr) throw new AppError(upErr.message, 500, 'DATABASE_ERROR');
-      updatedRows.push(row);
-    }
-
-    for (let i = 0; i < urlsFromBody.length; i += 1) {
-      const url = urlsFromBody[i].trim();
-      const targetPhotoId = explicitPhotoIds[i] || selectedPhotos?.[i]?.id;
-      if (targetPhotoId) {
-        const { data: row, error: upErr } = await supabase
-          .from('anh_album')
-          .update({ duong_dan_anh_hoan_thien: url })
-          .eq('id', targetPhotoId)
-          .eq('album_id', album.id)
-          .select('*')
-          .single();
-        if (upErr) throw new AppError(upErr.message, 500, 'DATABASE_ERROR');
-        updatedRows.push(row);
-      }
-    }
-
-    const { data: deliveredAlbum } = await supabase
-      .from('album')
-      .update({ trang_thai_album: 'da_ban_giao' })
-      .eq('id', album.id)
-      .select('*')
-      .single();
-
-    await supabase.from('don_dat_lich').update({ trang_thai_don: 'hoan_thanh' }).eq('id', album.don_dat_lich_id);
-
-    return sendSuccess(res, {
-      message: 'Đã tải lên ảnh hoàn thiện và bàn giao album thành công',
-      data: {
-        album: deliveredAlbum,
-        anh_da_cap_nhat: updatedRows.length,
-      },
-    });
-  } catch (err) {
-    return next(err);
-  }
-};
-
-// ============================================================================
-// 3. QUẢN TRỊ LỊCH SỬ THANH TOÁN, THỐNG KÊ & NHẬT KÝ HOẠT ĐỘNG
+// 2. QUẢN TRỊ LỊCH SỬ THANH TOÁN, THỐNG KÊ & NHẬT KÝ HOẠT ĐỘNG
 // ============================================================================
 
 /**
@@ -953,13 +701,13 @@ const deleteAdminPayment = async (req, res, next) => {
 
 /**
  * GET /api/admin/activity-logs
- * Tổng hợp nhật ký hoạt động thời gian thực từ Đơn đặt lịch, Thanh toán và Album.
+ * Tổng hợp nhật ký hoạt động thời gian thực từ Đơn đặt lịch và Thanh toán.
  */
 const getActivityLogs = async (req, res, next) => {
   try {
     const limit = Math.min(100, Math.max(5, Number(req.query.limit) || 30));
 
-    const [{ data: bookings }, { data: payments }, { data: albums }] = await Promise.all([
+    const [{ data: bookings }, { data: payments }] = await Promise.all([
       supabase
         .from('don_dat_lich')
         .select('id, ma_don, trang_thai_don, ngay_tao, khach_hang:nguoi_dung!khach_hang_id(ho_ten)')
@@ -969,11 +717,6 @@ const getActivityLogs = async (req, res, next) => {
         .from('lich_su_thanh_toan')
         .select('id, loai_thanh_toan, so_tien, hinh_thuc, ngay_thanh_toan, don_dat_lich:don_dat_lich_id(ma_don)')
         .order('ngay_thanh_toan', { ascending: false })
-        .limit(20),
-      supabase
-        .from('album')
-        .select('id, tieu_de, trang_thai_album, so_anh_da_chon, thoi_gian_chot_anh, ngay_tao')
-        .order('ngay_tao', { ascending: false })
         .limit(20),
     ]);
 
@@ -1004,17 +747,6 @@ const getActivityLogs = async (req, res, next) => {
       });
     }
 
-    for (const a of albums || []) {
-      events.push({
-        id: `album-${a.id}`,
-        loai: 'duyet_anh',
-        mau_sac: 'gold',
-        tieu_de: a.thoi_gian_chot_anh ? 'Khách hàng đã chốt danh sách ảnh' : 'Khởi tạo album duyệt ảnh',
-        mo_ta: `${a.tieu_de} • Đã chọn ${a.so_anh_da_chon || 0} ảnh (${a.trang_thai_album})`,
-        thoi_gian: a.thoi_gian_chot_anh || a.ngay_tao,
-      });
-    }
-
     events.sort((a, b) => new Date(b.thoi_gian || 0).getTime() - new Date(a.thoi_gian || 0).getTime());
 
     return sendSuccess(res, {
@@ -1031,6 +763,8 @@ const getActivityLogs = async (req, res, next) => {
  */
 const getStats = async (req, res, next) => {
   try {
+    await releaseExpiredHolds();
+
     const [
       { data: payments, error: pErr },
       { data: bookings, error: bErr },
@@ -1113,8 +847,6 @@ module.exports = {
   assignPhotographer,
   updateBookingStatus,
   confirmFinalPayment,
-  uploadRawPhotos,
-  uploadFinalPhotos,
   listAdminPayments,
   deleteAdminPayment,
   getActivityLogs,

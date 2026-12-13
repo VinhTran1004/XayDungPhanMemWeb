@@ -13,45 +13,122 @@ const parseShootDateTime = (ngayChup, gioBatDau) => {
 };
 
 /**
- * Release any expired 15-minute holds and restore any vouchers attached to them.
+ * Get today's date string (YYYY-MM-DD) in Vietnam timezone (+07:00).
+ */
+const getTodayVnDateString = (nowMs = Date.now()) => {
+  const vnDate = new Date(nowMs + 7 * 60 * 60 * 1000);
+  return vnDate.toISOString().slice(0, 10);
+};
+
+/**
+ * Restore vouchers attached to cancelled unpaid bookings.
+ */
+const restoreVouchersForBookings = async (bookings) => {
+  const voucherIds = (bookings || []).map((b) => b.voucher_id).filter(Boolean);
+  const bookingIds = (bookings || []).map((b) => b.id);
+  if (voucherIds.length === 0 || bookingIds.length === 0) return;
+
+  await supabase
+    .from('voucher')
+    .update({
+      da_su_dung: false,
+      don_dat_lich_su_dung_id: null,
+      ngay_su_dung: null,
+    })
+    .in('id', voucherIds)
+    .in('don_dat_lich_su_dung_id', bookingIds);
+};
+
+/**
+ * Release any expired 15-minute holds AND auto-cancel overdue bookings whose shoot date/time has passed.
  */
 const releaseExpiredHolds = async () => {
-  const nowIso = new Date().toISOString();
-  const { data: expiredBookings, error: findErr } = await supabase
+  const nowMs = Date.now();
+  const nowIso = new Date(nowMs).toISOString();
+  const todayVn = getTodayVnDateString(nowMs);
+  let totalCancelled = 0;
+
+  // 1. Cancel unpaid bookings whose 15-minute hold has expired
+  const { data: expiredHolds, error: holdErr } = await supabase
     .from('don_dat_lich')
     .select('id, voucher_id')
     .eq('trang_thai_don', 'cho_thanh_toan_coc')
     .lte('thoi_gian_het_han_giu_cho', nowIso);
 
-  if (findErr || !expiredBookings || expiredBookings.length === 0) {
-    return 0;
-  }
-
-  const expiredIds = expiredBookings.map((b) => b.id);
-  await supabase
-    .from('don_dat_lich')
-    .update({
-      trang_thai_don: 'da_huy_mat_coc',
-      thoi_gian_het_han_giu_cho: null,
-      ghi_chu_noi_bo: 'Tự động hủy do hết hạn giữ chỗ 15 phút',
-    })
-    .in('id', expiredIds)
-    .eq('trang_thai_don', 'cho_thanh_toan_coc');
-
-  const voucherIds = expiredBookings.map((b) => b.voucher_id).filter(Boolean);
-  if (voucherIds.length > 0) {
+  if (!holdErr && expiredHolds && expiredHolds.length > 0) {
+    const expiredIds = expiredHolds.map((b) => b.id);
     await supabase
-      .from('voucher')
+      .from('don_dat_lich')
       .update({
-        da_su_dung: false,
-        don_dat_lich_su_dung_id: null,
-        ngay_su_dung: null,
+        trang_thai_don: 'da_huy_mat_coc',
+        thoi_gian_het_han_giu_cho: null,
+        ghi_chu_noi_bo: 'Tự động hủy do hết hạn giữ chỗ 15 phút',
       })
-      .in('id', voucherIds)
-      .in('don_dat_lich_su_dung_id', expiredIds);
+      .in('id', expiredIds)
+      .eq('trang_thai_don', 'cho_thanh_toan_coc');
+
+    await restoreVouchersForBookings(expiredHolds);
+    totalCancelled += expiredIds.length;
   }
 
-  return expiredIds.length;
+  // 2. Cancel overdue bookings (`cho_thanh_toan_coc` or `da_coc`) whose shoot date/slot time has passed
+  const { data: candidateOverdue, error: overdueErr } = await supabase
+    .from('don_dat_lich')
+    .select('id, ngay_chup, trang_thai_don, voucher_id, khung_gio_chup:khung_gio_id ( gio_bat_dau, gio_ket_thuc )')
+    .in('trang_thai_don', ['cho_thanh_toan_coc', 'da_coc'])
+    .lte('ngay_chup', todayVn);
+
+  if (!overdueErr && candidateOverdue && candidateOverdue.length > 0) {
+    const overdueUnpaid = [];
+    const overdueDepositedIds = [];
+
+    for (const b of candidateOverdue) {
+      if (!b.ngay_chup) continue;
+      if (b.trang_thai_don === 'cho_thanh_toan_coc') {
+        const startTime = b.khung_gio_chup?.gio_bat_dau || '23:59:59';
+        if (parseShootDateTime(b.ngay_chup, startTime).getTime() <= nowMs) {
+          overdueUnpaid.push(b);
+        }
+      } else if (b.trang_thai_don === 'da_coc') {
+        const endTime = b.khung_gio_chup?.gio_ket_thuc || '23:59:59';
+        if (parseShootDateTime(b.ngay_chup, endTime).getTime() <= nowMs) {
+          overdueDepositedIds.push(b.id);
+        }
+      }
+    }
+
+    if (overdueUnpaid.length > 0) {
+      const unpaidIds = overdueUnpaid.map((b) => b.id);
+      await supabase
+        .from('don_dat_lich')
+        .update({
+          trang_thai_don: 'da_huy_mat_coc',
+          thoi_gian_het_han_giu_cho: null,
+          ghi_chu_noi_bo: 'Tự động hủy do quá thời gian lịch chụp (chưa thanh toán cọc)',
+        })
+        .in('id', unpaidIds)
+        .eq('trang_thai_don', 'cho_thanh_toan_coc');
+
+      await restoreVouchersForBookings(overdueUnpaid);
+      totalCancelled += unpaidIds.length;
+    }
+
+    if (overdueDepositedIds.length > 0) {
+      await supabase
+        .from('don_dat_lich')
+        .update({
+          trang_thai_don: 'da_huy_mat_coc',
+          thoi_gian_het_han_giu_cho: null,
+          ghi_chu_noi_bo: 'Tự động hủy do quá thời gian lịch chụp (khách không đến)',
+        })
+        .in('id', overdueDepositedIds)
+        .eq('trang_thai_don', 'da_coc');
+
+      totalCancelled += overdueDepositedIds.length;
+    }
+  }
+
+  return totalCancelled;
 };
 
 /**
