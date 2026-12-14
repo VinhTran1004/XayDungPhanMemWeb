@@ -3041,6 +3041,33 @@
   border-bottom-color: var(--border-medium);
 }
 
+.navbar-scroll-progress {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -1px;
+  height: 2px;
+  background: var(--brand-primary);
+  transform-origin: left center;
+  will-change: transform;
+  pointer-events: none;
+}
+
+.main-view-stage {
+  animation: bpsViewFadeIn var(--duration-base) var(--ease-out);
+}
+
+@keyframes bpsViewFadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
 .scroll-top-btn {
   position: fixed;
   right: var(--space-6);
@@ -3092,6 +3119,12 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .main-view-stage {
+    animation: none;
+  }
+  .navbar-scroll-progress {
+    display: none;
+  }
   .scroll-top-btn {
     transform: none;
     transition: opacity var(--duration-fast) linear;

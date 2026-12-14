@@ -152,39 +152,41 @@ function MainApp() {
       />
 
       <main className="main-content">
-        {activeView === 'home' && (
-          <HomeView
-            setActiveView={setActiveView}
-            onSelectConcept={handleSelectConceptForBooking}
-            onOpenConceptDetail={handleOpenConceptDetail}
-          />
-        )}
+        <div key={activeView} className="main-view-stage">
+          {activeView === 'home' && (
+            <HomeView
+              setActiveView={setActiveView}
+              onSelectConcept={handleSelectConceptForBooking}
+              onOpenConceptDetail={handleOpenConceptDetail}
+            />
+          )}
 
-        {activeView === 'concepts' && (
-          <ConceptsView
-            onSelectConcept={handleSelectConceptForBooking}
-            onOpenConceptDetail={handleOpenConceptDetail}
-          />
-        )}
+          {activeView === 'concepts' && (
+            <ConceptsView
+              onSelectConcept={handleSelectConceptForBooking}
+              onOpenConceptDetail={handleOpenConceptDetail}
+            />
+          )}
 
-        {activeView === 'pricing' && (
-          <PricingView setActiveView={setActiveView} />
-        )}
+          {activeView === 'pricing' && (
+            <PricingView setActiveView={setActiveView} />
+          )}
 
-        {activeView === 'rooms' && (
-          <RoomsView setActiveView={setActiveView} />
-        )}
+          {activeView === 'rooms' && (
+            <RoomsView setActiveView={setActiveView} />
+          )}
 
-        {activeView === 'booking' && (
-          <BookingView
-            initialConcept={bookingConcept}
-            setActiveView={setActiveView}
-          />
-        )}
+          {activeView === 'booking' && (
+            <BookingView
+              initialConcept={bookingConcept}
+              setActiveView={setActiveView}
+            />
+          )}
 
-        {activeView === 'my-bookings' && (
-          <MyBookingsView setActiveView={setActiveView} />
-        )}
+          {activeView === 'my-bookings' && (
+            <MyBookingsView setActiveView={setActiveView} />
+          )}
+        </div>
       </main>
 
       <Footer setActiveView={setActiveView} />
