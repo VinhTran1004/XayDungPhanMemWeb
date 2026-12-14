@@ -13,7 +13,7 @@ Website triển khai trực tuyến: https://nhom8xdpmw.vercel.app
 - **Frontend:** React 19, Vite, Lucide Icons, CSS Design System
 - **Backend:** Node.js, Express.js, Zod, Multer
 - **Cơ sở dữ liệu & Lưu trữ:** Supabase (PostgreSQL, Supabase Storage)
-- **Bảo mật & Thanh toán:** JWT, bcryptjs, VNPay / VietQR
+- **Bảo mật & Thanh toán:** JWT, bcryptjs, VNPay
 - **Triển khai:** Vercel
 
 ## Chức năng chính
