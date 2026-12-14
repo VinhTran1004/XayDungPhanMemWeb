@@ -21,6 +21,22 @@ import './catalog.css';
 
 const formatVND = (amount) => new Intl.NumberFormat('vi-VN').format(Number(amount) || 0);
 
+const ADDON_UNIT_LABELS = {
+  nguoi: 'người',
+  lan: 'lần',
+  tam: 'tấm',
+  bo: 'bộ',
+  gio: 'giờ',
+  buoi: 'buổi',
+  goi: 'gói',
+};
+
+const formatAddonUnit = (unit) => {
+  if (!unit) return 'lần';
+  const key = String(unit).trim().toLowerCase();
+  return ADDON_UNIT_LABELS[key] || unit;
+};
+
 function getAddonMeta(addon) {
   const name = (addon.ten_dich_vu || '').toLowerCase();
   if (name.includes('makeup') || name.includes('trang điểm')) {
@@ -269,7 +285,7 @@ export default function PricingView({ setActiveView }) {
                           <div className="bps-addon-price-val tabular-nums">
                             +{formatVND(addon.gia)} VNĐ
                           </div>
-                          <div className="bps-addon-price-unit">/ {addon.don_vi_tinh}</div>
+                          <div className="bps-addon-price-unit">/ {formatAddonUnit(addon.don_vi_tinh)}</div>
                         </div>
 
                         <button

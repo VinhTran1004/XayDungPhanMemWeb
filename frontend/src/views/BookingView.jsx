@@ -37,6 +37,22 @@ function toIsoDate(dateObj) {
   return `${year}-${month}-${day}`;
 }
 
+const ADDON_UNIT_LABELS = {
+  nguoi: 'người',
+  lan: 'lần',
+  tam: 'tấm',
+  bo: 'bộ',
+  gio: 'giờ',
+  buoi: 'buổi',
+  goi: 'gói',
+};
+
+function formatAddonUnit(unit) {
+  if (!unit) return 'lần';
+  const key = String(unit).trim().toLowerCase();
+  return ADDON_UNIT_LABELS[key] || unit;
+}
+
 function formatReadableViDate(isoStr) {
   if (!isoStr) return 'Chưa chọn ngày';
   const parts = isoStr.split('-').map(Number);
@@ -727,7 +743,7 @@ export default function BookingView({
                             <div className="bf-addon-title">{addon.ten_dich_vu}</div>
                             {addon.mo_ta && <p className="bf-addon-desc">{addon.mo_ta}</p>}
                             <div className="bf-addon-price">
-                              +{formatVnd(addon.gia)} / {addon.don_vi_tinh}
+                              +{formatVnd(addon.gia)} / {formatAddonUnit(addon.don_vi_tinh)}
                             </div>
                           </div>
 
