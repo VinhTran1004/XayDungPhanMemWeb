@@ -522,8 +522,8 @@ export default function MyBookingsView({ setActiveView }) {
                             </div>
                             <div className="bf-booking-created">
                               Tạo ngày:{' '}
-                              {booking.created_at
-                                ? new Date(booking.created_at).toLocaleDateString('vi-VN')
+                              {booking.ngay_tao || booking.created_at
+                                ? new Date(booking.ngay_tao || booking.created_at).toLocaleDateString('vi-VN')
                                 : 'Mới tạo'}
                             </div>
                           </div>
@@ -578,9 +578,14 @@ export default function MyBookingsView({ setActiveView }) {
                               Lịch hẹn
                             </span>
                             <span className="bf-spec-val bf-spec-val--accent">
-                              {booking.ngay_chup} · {booking.khung_gio?.ca_chup} (
-                              {booking.khung_gio?.gio_bat_dau?.slice(0, 5)} –{' '}
-                              {booking.khung_gio?.gio_ket_thuc?.slice(0, 5)})
+                              {(() => {
+                                const slot = booking.khung_gio_chup || booking.khung_gio;
+                                const start = slot?.gio_bat_dau?.slice(0, 5);
+                                const end = slot?.gio_ket_thuc?.slice(0, 5);
+                                return slot
+                                  ? `${booking.ngay_chup} · ${slot.ca_chup || 'Ca chụp'}${start && end ? ` (${start} – ${end})` : ''}`
+                                  : booking.ngay_chup;
+                              })()}
                             </span>
                           </div>
 
@@ -899,56 +904,66 @@ export default function MyBookingsView({ setActiveView }) {
             <h2 id="bf-cancel-title" className="bf-modal-title bf-modal-title--danger">
               Xác Nhận Hủy Lịch Đặt Chụp
             </h2>
-            <p className="bf-modal-desc">
-              Đơn hàng <strong className="font-mono">#{cancelModal.booking?.ma_don}</strong> · Khoản
-              cọc: <strong className="tabular-nums">{formatVnd(cancelModal.booking?.tien_coc)}</strong>.
-              Vui lòng chọn phương án xử lý tiền cọc theo chính sách hủy trước 48 giờ:
-            </p>
+            {cancelModal.booking?.trang_thai_don === 'cho_thanh_toan_coc' ? (
+              <p className="bf-modal-desc">
+                Đơn hàng <strong className="font-mono">#{cancelModal.booking?.ma_don}</strong> hiện
+                chưa thanh toán đặt cọc. Hủy đơn sẽ giải phóng ngay khung giờ chụp này cho khách hàng
+                khác và không phát sinh chi phí.
+              </p>
+            ) : (
+              <p className="bf-modal-desc">
+                Đơn hàng <strong className="font-mono">#{cancelModal.booking?.ma_don}</strong> · Khoản
+                cọc: <strong className="tabular-nums">{formatVnd(cancelModal.booking?.tien_coc)}</strong>.
+                Vui lòng chọn phương án xử lý tiền cọc theo chính sách hủy trước 48 giờ:
+              </p>
+            )}
 
             <form onSubmit={handleCancelSubmit}>
-              <div className="bf-choice-list" role="radiogroup" aria-label="Phương án hoàn/bảo lưu cọc">
-                <label
-                  className={`bf-choice-card ${
-                    cancelModal.phuongAn === 'voucher_100' ? 'is-selected' : ''
-                  }`}
-                >
-                  <input
-                    type="radio"
-                    name="cancel_option"
-                    value="voucher_100"
-                    checked={cancelModal.phuongAn === 'voucher_100'}
-                    onChange={() => setCancelModal({ ...cancelModal, phuongAn: 'voucher_100' })}
-                  />
-                  <span>
-                    <span className="bf-choice-title">
-                      Nhận Voucher Bảo Lưu 100% Tiền Cọc (Khuyên dùng)
+              {cancelModal.booking?.trang_thai_don !== 'cho_thanh_toan_coc' && (
+                <div className="bf-choice-list" role="radiogroup" aria-label="Phương án hoàn/bảo lưu cọc">
+                  <label
+                    className={`bf-choice-card ${
+                      cancelModal.phuongAn === 'voucher_100' ? 'is-selected' : ''
+                    }`}
+                  >
+                    <input
+                      type="radio"
+                      name="cancel_option"
+                      value="voucher_100"
+                      checked={cancelModal.phuongAn === 'voucher_100'}
+                      onChange={() => setCancelModal({ ...cancelModal, phuongAn: 'voucher_100' })}
+                    />
+                    <span>
+                      <span className="bf-choice-title">
+                        Nhận Voucher Bảo Lưu 100% Tiền Cọc (Khuyên dùng)
+                      </span>
+                      <span className="bf-choice-sub">
+                        Cấp mã voucher nguyên giá trị cọc vào tài khoản ngay lập tức, thời hạn sử dụng 6 tháng cho mọi concept.
+                      </span>
                     </span>
-                    <span className="bf-choice-sub">
-                      Cấp mã voucher nguyên giá trị cọc vào tài khoản ngay lập tức, thời hạn sử dụng 6 tháng cho mọi concept.
-                    </span>
-                  </span>
-                </label>
+                  </label>
 
-                <label
-                  className={`bf-choice-card ${
-                    cancelModal.phuongAn === 'hoan_tien_50' ? 'is-selected' : ''
-                  }`}
-                >
-                  <input
-                    type="radio"
-                    name="cancel_option"
-                    value="hoan_tien_50"
-                    checked={cancelModal.phuongAn === 'hoan_tien_50'}
-                    onChange={() => setCancelModal({ ...cancelModal, phuongAn: 'hoan_tien_50' })}
-                  />
-                  <span>
-                    <span className="bf-choice-title">Hoàn Tiền 50% Khoản Đặt Cọc</span>
-                    <span className="bf-choice-sub">
-                      Bộ phận kế toán Studio sẽ liên hệ hoàn trả 50% tiền cọc qua tài khoản ngân hàng của bạn.
+                  <label
+                    className={`bf-choice-card ${
+                      cancelModal.phuongAn === 'hoan_tien_50' ? 'is-selected' : ''
+                    }`}
+                  >
+                    <input
+                      type="radio"
+                      name="cancel_option"
+                      value="hoan_tien_50"
+                      checked={cancelModal.phuongAn === 'hoan_tien_50'}
+                      onChange={() => setCancelModal({ ...cancelModal, phuongAn: 'hoan_tien_50' })}
+                    />
+                    <span>
+                      <span className="bf-choice-title">Hoàn Tiền 50% Khoản Đặt Cọc</span>
+                      <span className="bf-choice-sub">
+                        Bộ phận kế toán Studio sẽ liên hệ hoàn trả 50% tiền cọc qua tài khoản ngân hàng của bạn.
+                      </span>
                     </span>
-                  </span>
-                </label>
-              </div>
+                  </label>
+                </div>
+              )}
 
               <div className="bf-modal-actions">
                 <button
