@@ -157,10 +157,20 @@ body {
   color: var(--text-primary);
   font-family: var(--font-sans);
   line-height: 1.6;
+  caret-color: var(--brand-primary);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   min-height: 100dvh;
   overflow-x: clip;
+}
+
+::selection {
+  background: var(--brand-primary-soft);
+  color: var(--brand-primary);
+}
+
+a {
+  text-underline-offset: 3px;
 }
 
 /* Subtle Custom Scrollbar */
