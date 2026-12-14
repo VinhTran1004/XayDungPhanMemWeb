@@ -7,6 +7,7 @@ import Footer from './components/Footer';
 import AuthModal from './components/AuthModal';
 import ConceptModal from './components/ConceptModal';
 import VNPayReturnModal from './components/VNPayReturnModal';
+import ScrollToTop from './components/ScrollToTop';
 
 import HomeView from './views/HomeView';
 import ConceptsView from './views/ConceptsView';
@@ -187,6 +188,7 @@ function MainApp() {
       </main>
 
       <Footer setActiveView={setActiveView} />
+      <ScrollToTop />
 
       {/* Global Modals */}
       <AuthModal onAdminLogin={() => setActiveView('admin')} />
