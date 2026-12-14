@@ -115,11 +115,20 @@ function MainApp() {
   useEffect(() => {
     if (!prevUserRef.current && user && user.vai_tro === 'quan_tri_vien') {
       setActiveView('admin');
+      window.scrollTo(0, 0);
     } else if (!authLoading && activeView === 'admin' && user?.vai_tro !== 'quan_tri_vien') {
       setActiveView('home');
+      window.scrollTo(0, 0);
     }
     prevUserRef.current = user;
   }, [user, authLoading, activeView]);
+
+  // Đảm bảo khi chuyển vào Admin Dashboard luôn cuộn lên đầu trang
+  useEffect(() => {
+    if (activeView === 'admin') {
+      window.scrollTo(0, 0);
+    }
+  }, [activeView]);
 
   const handleSelectConceptForBooking = (concept) => {
     setBookingConcept(concept);

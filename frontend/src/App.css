@@ -3071,7 +3071,7 @@
 .scroll-top-btn {
   position: fixed;
   right: var(--space-6);
-  bottom: var(--space-6);
+  bottom: 72px;
   z-index: var(--z-sticky);
   width: 44px;
   height: 44px;
@@ -3114,7 +3114,7 @@
 @media (max-width: 640px) {
   .scroll-top-btn {
     right: var(--space-4);
-    bottom: var(--space-4);
+    bottom: 64px;
   }
 }
 
