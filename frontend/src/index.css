@@ -197,7 +197,6 @@ h3,
   font-family: var(--font-serif);
   letter-spacing: -0.015em;
   color: var(--text-primary);
-  text-wrap: balance;
 }
 
 .font-mono {
@@ -473,8 +472,8 @@ textarea:focus-visible {
   top: 0;
   z-index: var(--z-navbar);
   background: var(--bg-glass);
-  backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
   border-bottom: 1px solid var(--border-subtle);
   transition: background-color var(--duration-base) var(--ease-out),
     border-color var(--duration-base) var(--ease-out);
@@ -853,8 +852,8 @@ textarea:focus-visible {
   position: fixed;
   inset: 0;
   background: rgba(27, 25, 23, 0.58);
-  backdrop-filter: blur(5px);
   -webkit-backdrop-filter: blur(5px);
+  backdrop-filter: blur(5px);
   z-index: var(--z-modal);
   display: flex;
   align-items: center;
