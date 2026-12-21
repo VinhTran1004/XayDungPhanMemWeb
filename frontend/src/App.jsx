@@ -29,47 +29,9 @@ function MainApp() {
     result: null,
     error: null,
   });
-  const { user, isAdmin, loading: authLoading, loginWithFacebook } = useAuth();
+  const { user, isAdmin, loading: authLoading } = useAuth();
   const { showToast } = useToast();
   const prevUserRef = useRef(null);
-
-  // Tự động xử lý callback khi Facebook OAuth chuyển hướng người dùng quay lại website
-  useEffect(() => {
-    const rawSearch = window.location.search;
-    if (!rawSearch) return;
-    const params = new URLSearchParams(rawSearch);
-    const state = params.get('state') || '';
-    if (!state.startsWith('fb_login_')) return;
-
-    const code = params.get('code');
-    const fbError = params.get('error');
-    const savedState = sessionStorage.getItem('fb_oauth_state');
-    sessionStorage.removeItem('fb_oauth_state');
-
-    // Xóa query params và hash #_=_ của Facebook khỏi thanh địa chỉ
-    window.history.replaceState({}, document.title, window.location.pathname);
-
-    if (fbError) {
-      showToast('Bạn đã hủy đăng nhập bằng Facebook', 'info');
-      return;
-    }
-
-    if (!code || (savedState && savedState !== state)) {
-      showToast('Phiên xác thực Facebook không hợp lệ, vui lòng thử lại', 'error');
-      return;
-    }
-
-    const redirectUri = `${window.location.origin}/`;
-    loginWithFacebook(code, redirectUri)
-      .then((res) => {
-        if (res?.user?.vai_tro === 'quan_tri_vien') {
-          setActiveView('admin');
-        }
-      })
-      .catch(() => {
-        // Đã hiển thị toast lỗi trong AuthContext
-      });
-  }, []);
 
   // Tự động kiểm tra và xác thực kết quả khi VNPay chuyển hướng khách hàng quay lại website
   useEffect(() => {

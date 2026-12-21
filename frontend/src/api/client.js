@@ -2,7 +2,6 @@
 // TỆP: frontend/src/api/client.js
 // MỤC ĐÍCH: Trung tâm điều phối gọi API (API Client) kết nối Frontend React với Backend Node.js
 // -----------------------------------------------------------------------------------------
-// 🎓 GIẢI THÍCH DÀNH CHO BẠN KHI GIẢNG VIÊN HỎI:
 // - "API_BASE_URL là gì?": Là đường dẫn gốc của Backend API. Trên Vercel nó tự động lấy '/api',
 //   còn khi chạy máy cá nhân (localhost) nó sẽ đọc từ file .env (VITE_API_URL).
 // - "Cơ chế JWT Token hoạt động thế nào?": Sau khi khách/admin đăng nhập thành công, token được
@@ -80,12 +79,6 @@ export const authApi = {
   googleLogin: (credential) => request('/auth/google', {
     method: 'POST',
     body: JSON.stringify({ credential }),
-  }),
-
-  // POST /api/auth/facebook - Đăng nhập / tự động đăng ký bằng Facebook OAuth Code
-  facebookLogin: (code, redirectUri) => request('/auth/facebook', {
-    method: 'POST',
-    body: JSON.stringify({ code, redirect_uri: redirectUri }),
   }),
 
   // GET /api/auth/me - Lấy thông tin tài khoản đang đăng nhập từ JWT Token

@@ -17,9 +17,6 @@ const GOOGLE_CLIENT_ID =
   import.meta.env.VITE_GOOGLE_CLIENT_ID ||
   '927881930467-hsg8kngp4lb87v8ss4mmr1rlgsbabim4.apps.googleusercontent.com';
 
-const FACEBOOK_APP_ID =
-  import.meta.env.VITE_FACEBOOK_APP_ID || '4290231294611035';
-
 export default function AuthModal({ onAdminLogin }) {
   const {
     isAuthModalOpen,
@@ -141,20 +138,6 @@ export default function AuthModal({ onAdminLogin }) {
     } finally {
       setLoading(false);
     }
-  };
-
-  const handleFacebookLogin = () => {
-    const state = `fb_login_${Math.random().toString(36).slice(2)}_${Date.now()}`;
-    sessionStorage.setItem('fb_oauth_state', state);
-    const redirectUri = `${window.location.origin}/`;
-    const params = new URLSearchParams({
-      client_id: FACEBOOK_APP_ID,
-      redirect_uri: redirectUri,
-      scope: 'email,public_profile',
-      response_type: 'code',
-      state,
-    });
-    window.location.href = `https://www.facebook.com/v20.0/dialog/oauth?${params.toString()}`;
   };
 
   const handleQuickLogin = async (presetEmail, presetPass) => {
@@ -358,7 +341,7 @@ export default function AuthModal({ onAdminLogin }) {
           </button>
         </form>
 
-        {/* Social Sign-In Section (Google & Facebook) */}
+        {/* Social Sign-In Section (Google) */}
         <div className="auth-social-section">
           <div className="auth-divider">
             <span>hoặc tiếp tục với</span>
@@ -375,22 +358,6 @@ export default function AuthModal({ onAdminLogin }) {
           {!googleReady && (
             <div className="auth-google-loading">Đang tải nút đăng nhập Google...</div>
           )}
-
-          <div className="auth-facebook-wrap">
-            <button
-              type="button"
-              className="btn-facebook-oauth"
-              onClick={handleFacebookLogin}
-              disabled={loading}
-            >
-              <svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-                <path d="M24 12.073C24 5.405 18.627 0 12 0S0 5.405 0 12.073C0 18.1 4.388 23.094 10.125 24v-8.437H7.078v-3.49h3.047V9.41c0-3.025 1.792-4.697 4.533-4.697 1.312 0 2.686.236 2.686.236v2.971H15.83c-1.491 0-1.956.93-1.956 1.886v2.267h3.328l-.532 3.49h-2.796V24C19.612 23.094 24 18.1 24 12.073z" />
-              </svg>
-              <span>
-                {authModalTab === 'login' ? 'Đăng nhập bằng Facebook' : 'Đăng ký bằng Facebook'}
-              </span>
-            </button>
-          </div>
         </div>
 
         <div className="auth-footer-prompt">
